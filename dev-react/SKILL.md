@@ -1,7 +1,7 @@
 ---
 name: dev-react
 description: "Use when writing, reviewing, refactoring, or splitting React components, hooks, or their props and types — a new component, a component that has grown too large, state that leaks between components, unclear props, or a question about how to structure React code. Opinionated component architecture: single-responsibility splits, colocation, state isolation, explicit props, re-exported types, naming conventions, and practical file-size targets."
-version: 1.2.3
+version: 1.3.0
 ---
 
 # React Best Practices Skill
@@ -178,3 +178,17 @@ If a sub-component exceeds 150 lines, consider a further split.
 - Call `event.stopPropagation()` in the inner dialog's own `onSubmit` (after `preventDefault`) and `onClose`, or the outer form saves and the outer dialog closes together with it.
 - A `<form>` must not sit inside another `<form>`. Render the inner dialog in a portal (`createPortal(..., document.body)`), or as a sibling of the outer dialog when the component tree allows it.
 - Test the nested case once, by hand or in a spec: Esc and Enter in the inner dialog close or submit only the inner dialog, and the outer form keeps what was typed.
+
+---
+
+### 12. Gotchas on data-heavy screens (lists, threads, dialogs)
+
+Each one broke a real screen or its test once.
+
+- **An `aria-label` on a button makes its children presentational.** An `<img alt="Photo">` inside `<button aria-label="Open photo">` is not found by `getByRole('img')`. Query it with `img[alt="Photo"]`, or drop the `aria-label` and let the image's alt name the button.
+- **A list that shows "still loading" items must refetch by itself.** With `refetchOnWindowFocus: false`, an item that is pending (a file the server is still downloading) never updates. Give the query a `refetchInterval` function that returns a delay only while something is pending, and `false` otherwise, so polling stops by itself.
+- **TanStack Query retries a failed load.** A 404 page takes about seven seconds to appear (three retries with back-off). A browser test that waits for "not found" needs a timeout above that, or the query needs `retry: false` for 4xx.
+- **A dialog is unmounted a moment after `close()`.** The `close` event, the state update and the unmount come after the call. A test that asserts "the secret is gone from the page" right after clicking Done checks too early: poll (`expect.poll`) instead of reading once.
+- **Tables that become cards on a phone hide their column headers.** Assert on the cell (`[data-label="Number"]`) instead of the `columnheader`, and give every non-primary cell a `data-label`.
+- **A control that shows a filter or tab only some roles may use** (a source tab, a number picker) renders from data the role may read, not from the role alone: with one source left there is nothing to choose, so show no control and keep the page as it was before the second source existed.
+- **A list of two sources with one title** needs a `title` rule written once (saved name, then profile name, then phone number, then the provider's id) and used by the row, the thread and the delete dialog, so the three never disagree.
