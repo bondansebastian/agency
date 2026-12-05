@@ -1,7 +1,7 @@
 ---
 name: dev-guidelines
-description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds four rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), and, when a call to an external service is rejected although everything looks right, compare a working request with the failing one on the wire instead of guessing."
-version: 1.4.0
+description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds six rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), when a call to an external service is rejected although everything looks right compare a working request with the failing one on the wire instead of guessing, test an integration against a fake server of the external API, and before a merge switches a capability on, name what must be settled first."
+version: 1.5.0
 ---
 
 # Dev Guidelines
@@ -65,6 +65,21 @@ A remote service rejects a request (an error code, a 4xx) although the credentia
 5. **Lock it in** with a failing test first that runs the real library against a local server and asserts the wire facts (header present, parameters present, secret absent). Mocks and fakes cannot see the wire: keep one such test per integration.
 
 The script's options, the pitfalls and the report format are in `references/wire-compare.md`.
+
+## Test an integration against a fake server of the external API
+
+An integration that talks to a vendor (Graph, a payment API, a mail provider) is tested without the vendor. Mocking the client class hides the wire; a small HTTP server of your own does not.
+
+1. **One tiny server**, started by the test runner's config, answers each route the code calls with made-up ids and tokens. It never sees a real token or secret.
+2. **It records the calls it got** (route id, method, path; never a token, secret or code) at a control route, and has a reset route, so a test can say "the API asked for the sync once".
+3. **The app is pointed at it by an environment variable** (the base URL) in the runner's config. A dev-only rule may let the app download files from that same origin; production keeps its https-only rule.
+4. **Inbound webhooks are posted to the real API**, signed with the made-up secret the test saved, over the exact bytes sent. The test then needs no mock inside the app.
+5. **Data from a run is cleaned or made unique.** A disconnect or revoke that keeps the row means the next run starts with leftovers: give names a per-run tag and clean in `beforeEach`.
+6. **Workers on a timer** (a media download every 15 s) make a test slow: give that one test a long timeout, or call the worker's run method in an integration test and keep the browser test short.
+
+## Before a merge switches a capability on
+
+A merge to the default branch can be a release. When it makes something live that touches other people's data or a policy (a tool that lets an AI read private chats, a new data flow, a permission), list what must be settled first (privacy text, a Meta or vendor review, a video, a guide) in the report and in the PR description, and ask before enabling auto-merge. Auto-merge is refused on a pull request that is already clean: the project's rule then decides (usually a direct squash merge), and that is a release too.
 
 ## Adding a guideline
 
