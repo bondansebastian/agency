@@ -1,7 +1,7 @@
 ---
 name: dev-init-project
 description: "Use when setting up a new or existing repository for coding agents (Claude Code, Gemini CLI, Codex), when a repo has no AGENTS.md or has a CLAUDE.md or GEMINI.md with real content, when the user asks to \"write to agents.md\", when creating GitHub Actions workflows, before moving a Jira card for work done in a repo, before reporting a change as done, when opening or merging a PR, or after finishing a task in a claude.ai cloud session (to offer scripting the runtime setup in the environment's setup script)."
-version: 1.10.0
+version: 1.11.0
 ---
 
 # Project initiation
@@ -241,24 +241,11 @@ export default defineConfig({
 
 ### Keep the suite fast as it grows
 
-A browser suite slows down with every spec. Set these defaults at setup and keep them:
+Set the phone and tablet projects to `grep: /@layout/` (as in the example above) and write the smoke spec and its `login()` helper by the `dev-browser-tests` skill, which holds the rules for every spec (widths, API sign-in, setup once per `describe`, no repeated API checks). It applies to existing projects too.
 
-- **Widths.** Desktop runs every test; phone and tablet run only the tests tagged `@layout` (`test('…', { tag: '@layout' }, …)`), the ones that check what differs by width (no horizontal scroll, the phone menu, cards instead of tables, touch targets). Navigating through the phone menu is not a layout check.
-- **Sign in through the API.** The `login()` helper posts to the login endpoint on `page.request` (the page shares the cookie) and opens `/`. One test (the smoke spec) keeps signing in through the form.
-- **Shared state once.** Data a whole `describe` needs is made once in `beforeAll` through one API context, not in every test.
-- **Don't repeat the API suite.** A status code, a stored value or a 403 belongs in the API integration tests. The browser spec checks what the user sees. See "Removing a duplicate browser test" below.
+**One worker, many jobs.** When the specs share seeded data, the config runs one worker, so the suite can only go faster across CI jobs, each with its own database: a matrix with one job per Playwright project, then `--shard=<i>/<n>` on the slowest project (`fail-fast: false`, every shard listed once). Before relying on it, run each part alone on a freshly seeded database (`--project=<p> --shard=<i>/<n>` after a reset and seed): a spec that only passed because an earlier one left data behind fails there. Fix that spec; don't reorder the shards.
 
-**Removing a duplicate browser test.** A browser assert is a duplicate only when an API test checks the same thing. Before you delete one:
-
-1. **Name the test that still covers it**, as `file:line` of the API test, in the spec's header comment or the PR. No name, no deletion.
-2. **Keep what only the browser can see.** That a role without the permission doesn't see the button stays in the browser even when the API test covers the 403: the API can't tell you the UI hides it. The same goes for labels, messages and the flow a user clicks through.
-3. **List what is no longer checked anywhere** in the PR description (for example an alert's wording that no API test reads), so the loss is a decision, not an accident.
-
-Examples: "Sales gets 403 deleting a template" → drop it from the browser, the API test checks the 403; "Sales sees no Delete button" → keep it; "the alert text when deleting the last template" → dropped, and listed in the PR as no longer checked.
-
-**One worker, many jobs.** When the specs share seeded data, the config runs one worker, so the suite can only go faster across CI jobs, each with its own database: a matrix with one job per Playwright project, then `--shard=<i>/<n>` on the slowest project (`fail-fast: false`, every shard listed once). Before relying on it, run each part alone on a freshly seeded database: a spec that only passed because an earlier one left data behind fails there.
-
-**When a shard pays.** Each job pays its setup (checkout, install, migrate, browser, server start; about a minute) again. Add a shard only when it saves more test time than that. The wall time is the slowest job: cutting tests from a job that isn't the slowest saves runner minutes, not time to merge.
+**When a shard pays.** Each job pays its setup (checkout, install, migrate, browser, server start; about a minute) again. Add a shard only when it saves more test time than that: with about a minute of setup, shard a job whose tests take more than about three minutes, and say the expected per-job time in the PR. The wall time is the slowest job: cutting tests from a job that isn't the slowest saves runner minutes, not time to merge.
 
 Section 5's browser check is done by running this script and seeing it pass, and the spec you added or updated is committed with the change. Screenshots and one-off driver scripts stay out of the commit.
 
