@@ -246,7 +246,15 @@ A browser suite slows down with every spec. Set these defaults at setup and keep
 - **Widths.** Desktop runs every test; phone and tablet run only the tests tagged `@layout` (`test('…', { tag: '@layout' }, …)`), the ones that check what differs by width (no horizontal scroll, the phone menu, cards instead of tables, touch targets). Navigating through the phone menu is not a layout check.
 - **Sign in through the API.** The `login()` helper posts to the login endpoint on `page.request` (the page shares the cookie) and opens `/`. One test (the smoke spec) keeps signing in through the form.
 - **Shared state once.** Data a whole `describe` needs is made once in `beforeAll` through one API context, not in every test.
-- **Don't repeat the API suite.** A status code, a stored value or a 403 belongs in the API integration tests. The browser spec checks what the user sees, including that a role without the permission doesn't see the button. When you delete a browser assert as a duplicate, name the API test that still covers it, and list in the PR what is no longer checked anywhere.
+- **Don't repeat the API suite.** A status code, a stored value or a 403 belongs in the API integration tests. The browser spec checks what the user sees. See "Removing a duplicate browser test" below.
+
+**Removing a duplicate browser test.** A browser assert is a duplicate only when an API test checks the same thing. Before you delete one:
+
+1. **Name the test that still covers it**, as `file:line` of the API test, in the spec's header comment or the PR. No name, no deletion.
+2. **Keep what only the browser can see.** That a role without the permission doesn't see the button stays in the browser even when the API test covers the 403: the API can't tell you the UI hides it. The same goes for labels, messages and the flow a user clicks through.
+3. **List what is no longer checked anywhere** in the PR description (for example an alert's wording that no API test reads), so the loss is a decision, not an accident.
+
+Examples: "Sales gets 403 deleting a template" → drop it from the browser, the API test checks the 403; "Sales sees no Delete button" → keep it; "the alert text when deleting the last template" → dropped, and listed in the PR as no longer checked.
 
 **One worker, many jobs.** When the specs share seeded data, the config runs one worker, so the suite can only go faster across CI jobs, each with its own database: a matrix with one job per Playwright project, then `--shard=<i>/<n>` on the slowest project (`fail-fast: false`, every shard listed once). Before relying on it, run each part alone on a freshly seeded database: a spec that only passed because an earlier one left data behind fails there.
 
