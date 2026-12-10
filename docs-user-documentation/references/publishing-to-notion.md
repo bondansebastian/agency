@@ -62,10 +62,20 @@ Never put a title at the top of the content (it is the page title), keep the ste
 
 Uploading the mp4 with a Notion connector:
 
-1. `notion-create-file-upload` with `filename` = the mp4 name and `content_type` = `video/mp4` (single-part limit 20 MiB).
+1. `notion-create-file-upload` with `filename` = the mp4 name and `content_type` = `video/mp4` (single-part limit 20 MiB). Any other type (`application/mp4`, for one) is refused when the file is sent.
 2. `POST` the file to the returned `upload_url` as `multipart/form-data` (field `file`) with the returned headers. The response status must be `uploaded`.
 3. Put `<video source="file-upload://<file_upload_id>">caption</video>` on the page with `notion-create-pages` or `notion-update-page`. To replace an old video, upload the new file and replace the old `<video ...>` block.
 4. `notion-fetch` the page and confirm the video block is there.
+
+**Do steps 1 to 3 back to back.** An upload that is not attached to a page expires within minutes, and an agent session that restarts in between loses it too; the page update then fails with "invalid status of expired". Prepare the page text first, then create, send and attach with nothing else in between. After an expiry, create a new upload; the old id cannot be reused.
+
+**When the file is above the workspace's upload limit** (a workspace can refuse files smaller than 20 MiB, for example above 5 MiB), make a smaller upload copy and keep the master. The music track is usually most of the file, because the screen recording compresses well:
+
+1. Re-encode only the audio first: `ffmpeg -i <master>.mp4 -c:v copy -c:a aac -b:a 64k <name>.upload.mp4`.
+2. Still too large: lower the audio further (`-b:a 24k`) and re-encode the picture at a higher crf in steps (`-c:v libx264 -preset slow -crf 32`, then 35, 37), stopping at the first copy under the limit.
+3. Compare the copy's duration with the master's (`ffprobe -v error -show_entries format=duration -of csv=p=0 <file>`) and look at its contact sheet before uploading it.
+
+A project that records often puts these steps in its recording wrapper, so every run makes the upload copy when needed.
 
 With `notion-cli`, use its file upload command (`ntn --help`) and confirm the same way.
 

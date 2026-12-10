@@ -1,7 +1,7 @@
 ---
 name: dev-guidelines
-description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds six rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), when a call to an external service is rejected although everything looks right compare a working request with the failing one on the wire instead of guessing, test an integration against a fake server of the external API, and before a merge switches a capability on, name what must be settled first."
-version: 1.5.0
+description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds nine rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), when a call to an external service is rejected although everything looks right compare a working request with the failing one on the wire instead of guessing, test an integration against a fake server of the external API, give a default the user can change each time one API shape (optional field: left out = the stored default, given = exactly that), keep copied contact emails in step with the contact, explain behaviour to the user with concrete cases, and before a merge switches a capability on, name what must be settled first."
+version: 1.6.0
 ---
 
 # Dev Guidelines
@@ -76,6 +76,36 @@ An integration that talks to a vendor (Graph, a payment API, a mail provider) is
 4. **Inbound webhooks are posted to the real API**, signed with the made-up secret the test saved, over the exact bytes sent. The test then needs no mock inside the app.
 5. **Data from a run is cleaned or made unique.** A disconnect or revoke that keeps the row means the next run starts with leftovers: give names a per-run tag and clean in `beforeEach`.
 6. **Workers on a timer** (a media download every 15 s) make a test slow: give that one test a long timeout, or call the worker's run method in an integration test and keep the browser test short.
+
+## A default the user can change each time
+
+A request such as "use these by default, but let me change them when I send" (Cc recipients, a template, a delivery option) has one shape. Use it instead of a second field for "extra" values or a flag that turns the default off.
+
+1. **The stored value is the default.** It lives on the record it belongs to (a recurring invoice's Cc list, a customer's preferred template).
+2. **The action's input field is optional.** Left out, the action uses the stored default. Given, the action uses exactly what was given, and an empty list or value means none. Never merge the given value with the default: then the user cannot remove a default for one action.
+3. **The form prefills the field with the stored default**, editable, and always sends what it holds. The user edits what is already there; a hint under the field says where it came from.
+4. **The action never changes the stored default.** Changing the default is an edit of the record it lives on.
+5. **Automated callers (a scheduler, an API client, an MCP tool) leave the field out** and so get the default. Say this in the API and tool descriptions.
+6. **Tests cover all three cases**: left out (the default), given (exactly that), given empty (none), and that the stored default is unchanged afterwards.
+
+## Keep copied contact emails in step with the contact
+
+A list that stores contacts' email addresses as text (a Cc list, a notification list, recipients copied onto a document) goes stale when a contact is deleted or their address changes. Mail then keeps going to someone who left, or stops going to someone whose address was corrected.
+
+- **Prefer storing the contact's id** and reading the address when it is used. Store the address text only when the record must keep what was true at the time (a sent document, an audit record).
+- **When the address text is stored, follow the contact in the same transaction** as the delete or the update: a deleted contact's address leaves every list that copied it, a changed address replaces the old one. Leave records that are history alone (a paid invoice, a sent mail's log).
+- **Skip the change while another contact of the same owner still has that address.**
+- **When a list may only hold the owner's contacts, check it on every write** and at the moment of use (drop addresses that are no longer contacts), and say in the error which addresses are not contacts.
+- **Test the delete, the address change and the shared-address case.**
+
+## Explain behaviour with concrete cases
+
+When the user asks how something behaves ("who gets the email?", "does this always happen?"), answer with the cases they will meet, not with the rule as the code states it.
+
+- **Name each situation and its result in the user's words**: "an invoice made by a recurring invoice: the ticked PICs get a copy; an invoice you made yourself: nobody, unless you type an address".
+- **Use the labels the user sees** (button and field names), not field names, flags or function names.
+- **Open with a yes or no** when the question is one, then the cases.
+- **A follow-up "what do you mean?" is a sign the first answer was abstract.** Answer it with one more concrete case, not a longer rule.
 
 ## Before a merge switches a capability on
 
