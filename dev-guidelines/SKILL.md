@@ -1,7 +1,7 @@
 ---
 name: dev-guidelines
-description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds nine rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), when a call to an external service is rejected although everything looks right compare a working request with the failing one on the wire instead of guessing, test an integration against a fake server of the external API, give a default the user can change each time one API shape (optional field: left out = the stored default, given = exactly that), keep copied contact emails in step with the contact, explain behaviour to the user with concrete cases, and before a merge switches a capability on, name what must be settled first."
-version: 1.6.0
+description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds ten rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), when a call to an external service is rejected although everything looks right compare a working request with the failing one on the wire instead of guessing, test an integration against a fake server of the external API, give a default the user can change each time one API shape (optional field: left out = the stored default, given = exactly that), keep copied contact emails in step with the contact, explain behaviour to the user with concrete cases, before a merge switches a capability on, name what must be settled first, and measure before you optimize (same method before and after)."
+version: 1.7.0
 ---
 
 # Dev Guidelines
@@ -110,6 +110,15 @@ When the user asks how something behaves ("who gets the email?", "does this alwa
 ## Before a merge switches a capability on
 
 A merge to the default branch can be a release. When it makes something live that touches other people's data or a policy (a tool that lets an AI read private chats, a new data flow, a permission), list what must be settled first (privacy text, a Meta or vendor review, a video, a guide) in the report and in the PR description, and ask before enabling auto-merge. Auto-merge is refused on a pull request that is already clean: the project's rule then decides (usually a direct squash merge), and that is a release too.
+
+## Measure before you optimize
+
+Before you change anything to make a build, a test suite or a page faster, measure it, and measure the result the same way.
+
+- **Baseline from the real thing.** For CI, read the reporter logs of about ten recent green runs and put the time next to what drives it (test count, file count). A trend ("time grows with the test count") tells you what to attack.
+- **Check the proxy.** Before you trust local runs to compare options, run the baseline locally once and see it is close to CI. If it isn't, measure in CI.
+- **Same method after.** Same machine, same fresh state, same command. Report before and after side by side, with the numbers.
+- **Confirm where it counts.** The first CI run of the pull request is the final number; say so if it differs from the local one.
 
 ## Adding a guideline
 
