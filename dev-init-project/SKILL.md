@@ -1,7 +1,7 @@
 ---
 name: dev-init-project
 description: "Use when setting up a new or existing repository for coding agents (Claude Code, Gemini CLI, Codex), when a repo has no AGENTS.md or has a CLAUDE.md or GEMINI.md with real content, when the user asks to \"write to agents.md\", when creating GitHub Actions workflows, before moving a Jira card for work done in a repo, before reporting a change as done, when opening or merging a PR, or after finishing a task in a claude.ai cloud session (to offer scripting the runtime setup in the environment's setup script)."
-version: 1.9.1
+version: 1.10.0
 ---
 
 # Project initiation
@@ -103,6 +103,8 @@ If the app has a web UI and no browser test script, set one up first (section 8)
 **Script every check you drive by hand.** When no spec covers a flow yet, you may drive the browser by hand (Playwright MCP, a browser tool) to find the selectors and the expected result. Once that manual check passes, turn the same check into a spec in `e2e/`, run `test:e2e` and see it pass before the work is done. The manual run doesn't count as the verification; the passing spec does. Never drive the same check by hand a second time: if a spec for it exists, run it; if it doesn't, the previous agent skipped this step, so write it now.
 
 **A cheap UI smoke check is separate.** After building new UI, the `dev-ui-ux` skill has you load the new pages once in a real browser (two widths, console errors, overflow, one screenshot each) and fix any bug you find. That is bug-spotting, not verification: it doesn't replace `test:e2e`, it doesn't need its own spec, and the "never drive the same check by hand twice" rule above doesn't apply to it. For the smoke check, `dev-ui-ux` wins; for verification, this section does.
+
+**Local environment.** When Playwright can't find its browser because the installed Chromium is another build than the project's Playwright wants, point `PW_CHROME` at the installed one instead of reinstalling browsers. When an integration suite creates databases and fails with "permission denied to create database", give the local Postgres role `CREATEDB`; never change the tests for it.
 
 If a browser check isn't possible (no visible effect, CI-only change, a desktop app on a platform you can't run), say so explicitly and say what you verified instead. Never imply a browser check you didn't run.
 
@@ -223,8 +225,9 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.PW_CHROME || undefined },
   },
   projects: [
-    { name: 'phone', use: { ...chrome, viewport: { width: 390, height: 844 } } },
-    { name: 'tablet', use: { ...chrome, viewport: { width: 820, height: 1180 } } },
+    // phone and tablet run only the tests tagged @layout; desktop runs every test
+    { name: 'phone', grep: /@layout/, use: { ...chrome, viewport: { width: 390, height: 844 } } },
+    { name: 'tablet', grep: /@layout/, use: { ...chrome, viewport: { width: 820, height: 1180 } } },
     { name: 'desktop', use: { ...chrome, viewport: { width: 1440, height: 900 } } },
   ],
   webServer: {
@@ -235,6 +238,27 @@ export default defineConfig({
   },
 });
 ```
+
+### Keep the suite fast as it grows
+
+A browser suite slows down with every spec. Set these defaults at setup and keep them:
+
+- **Widths.** Desktop runs every test; phone and tablet run only the tests tagged `@layout` (`test('…', { tag: '@layout' }, …)`), the ones that check what differs by width (no horizontal scroll, the phone menu, cards instead of tables, touch targets). Navigating through the phone menu is not a layout check.
+- **Sign in through the API.** The `login()` helper posts to the login endpoint on `page.request` (the page shares the cookie) and opens `/`. One test (the smoke spec) keeps signing in through the form.
+- **Shared state once.** Data a whole `describe` needs is made once in `beforeAll` through one API context, not in every test.
+- **Don't repeat the API suite.** A status code, a stored value or a 403 belongs in the API integration tests. The browser spec checks what the user sees. See "Removing a duplicate browser test" below.
+
+**Removing a duplicate browser test.** A browser assert is a duplicate only when an API test checks the same thing. Before you delete one:
+
+1. **Name the test that still covers it**, as `file:line` of the API test, in the spec's header comment or the PR. No name, no deletion.
+2. **Keep what only the browser can see.** That a role without the permission doesn't see the button stays in the browser even when the API test covers the 403: the API can't tell you the UI hides it. The same goes for labels, messages and the flow a user clicks through.
+3. **List what is no longer checked anywhere** in the PR description (for example an alert's wording that no API test reads), so the loss is a decision, not an accident.
+
+Examples: "Sales gets 403 deleting a template" → drop it from the browser, the API test checks the 403; "Sales sees no Delete button" → keep it; "the alert text when deleting the last template" → dropped, and listed in the PR as no longer checked.
+
+**One worker, many jobs.** When the specs share seeded data, the config runs one worker, so the suite can only go faster across CI jobs, each with its own database: a matrix with one job per Playwright project, then `--shard=<i>/<n>` on the slowest project (`fail-fast: false`, every shard listed once). Before relying on it, run each part alone on a freshly seeded database: a spec that only passed because an earlier one left data behind fails there.
+
+**When a shard pays.** Each job pays its setup (checkout, install, migrate, browser, server start; about a minute) again. Add a shard only when it saves more test time than that. The wall time is the slowest job: cutting tests from a job that isn't the slowest saves runner minutes, not time to merge.
 
 Section 5's browser check is done by running this script and seeing it pass, and the spec you added or updated is committed with the change. Screenshots and one-off driver scripts stay out of the commit.
 

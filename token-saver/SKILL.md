@@ -1,7 +1,7 @@
 ---
 name: token-saver
 description: "Invoke at the start of EVERY coding task the user requests (feature, bug fix, refactor, tests, migration, review), before reading code or writing a plan. Keeps token cost down by making the main model an orchestrator: plan once in a file, route each piece of work to the cheapest model that can do it, keep tool output out of the main context, and verify with commands instead of re-reading code."
-version: 1.5.2
+version: 1.5.3
 ---
 
 # Token Saver Skill
@@ -78,6 +78,7 @@ The brief is the only context the agent has. Keep it short by pointing, not past
 - Tell each agent which folders other agents are editing, and to verify only its own package when a
   repo-wide check fails on someone else's half-written files.
 - Run the repo-wide check once per group, after all its agents have finished.
+- Agents that share one database or fixed ports (a test database, a dev server on :3000) may edit in parallel but must take turns running the tests that use them: tell each to run them through one lock, `flock /tmp/<repo>-e2e.lock <test command>`. Without it, two runs reseed or kill each other's server and fail at random.
 
 ## Keep the main context small
 
