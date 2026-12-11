@@ -1,7 +1,7 @@
 ---
 name: token-saver
 description: "Invoke at the start of EVERY coding task the user requests (feature, bug fix, refactor, tests, migration, review), before reading code or writing a plan. Keeps token cost down by making the main model an orchestrator: plan once in a file, route each piece of work to the cheapest model that can do it, keep tool output out of the main context, and verify with commands instead of re-reading code."
-version: 1.5.4
+version: 1.6.0
 ---
 
 # Token Saver Skill
@@ -97,6 +97,10 @@ The brief is the only context the agent has. Keep it short by pointing, not past
 - Review a delegated task by its reported deviations and `git diff --stat`; open only the hunks that
   touch risky logic (money, permissions, migrations, data deletion).
 - A failed check goes back to the same agent with only the failing output.
+- A benchmark or script that sends queued jobs to a discarding queue (a `null` driver, a fake) still
+  takes those jobs' unique or overlap locks in the shared cache, and nothing releases them until they
+  expire. Clear those locks, or wait out their lifetime, before running checks against the same app:
+  otherwise the real jobs are dropped as duplicates and the checks fail with no error.
 
 Browser verification:
 
