@@ -1,7 +1,7 @@
 ---
 name: dev-guidelines
-description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds ten rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), when a call to an external service is rejected although everything looks right compare a working request with the failing one on the wire instead of guessing, test an integration against a fake server of the external API, give a default the user can change each time one API shape (optional field: left out = the stored default, given = exactly that), keep copied contact emails in step with the contact, explain behaviour to the user with concrete cases, before a merge switches a capability on, name what must be settled first, and measure before you optimize (same method before and after)."
-version: 1.7.0
+description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds eleven rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), when a call to an external service is rejected although everything looks right compare a working request with the failing one on the wire instead of guessing, test an integration against a fake server of the external API, give a default the user can change each time one API shape (optional field: left out = the stored default, given = exactly that), keep copied contact emails in step with the contact, explain behaviour to the user with concrete cases, before a merge switches a capability on, name what must be settled first, measure before you optimize (same method before and after), and port a change into sibling repositories with `git format-patch` + `git apply --reject` (not `git am -3` in a shallow clone)."
+version: 1.8.0
 ---
 
 # Dev Guidelines
@@ -119,6 +119,14 @@ Before you change anything to make a build, a test suite or a page faster, measu
 - **Check the proxy.** Before you trust local runs to compare options, run the baseline locally once and see it is close to CI. If it isn't, measure in CI.
 - **Same method after.** Same machine, same fresh state, same command. Report before and after side by side, with the numbers.
 - **Confirm where it counts.** The first CI run of the pull request is the final number; say so if it differs from the local one.
+
+## Port a change into sibling repositories
+
+When the same change must land in several repositories that share most of their code (forks, per-client copies), carry it over as patches, not by rewriting it.
+
+- **`git format-patch` in the source, `git apply --reject` in each sibling.** Every hunk that matches lands as it is; only the rest are left as `<file>.rej` files to apply by hand, adapted to the sibling's version of the file. Delete each `.rej` file once its hunks are in.
+- **Skip `git am -3` in a shallow clone.** The three-way fallback needs the base blobs, which a shallow clone lacks; it fails with "sha1 information is lacking or useless" / "could not build fake ancestor".
+- **Expect schema and API drift.** A sibling can miss a column or method the source has. Run the sibling's own tests and checks after the port, never only the source's.
 
 ## Adding a guideline
 
