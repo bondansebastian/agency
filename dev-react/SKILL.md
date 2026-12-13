@@ -1,7 +1,7 @@
 ---
 name: dev-react
-description: "Use when writing, reviewing, refactoring, or splitting React components, hooks, or their props and types — a new component, a component that has grown too large, state that leaks between components, unclear props, or a question about how to structure React code. Opinionated component architecture: single-responsibility splits, colocation, state isolation, explicit props, re-exported types, naming conventions, and practical file-size targets. Also covers React Native remote images that stay blank on Android (an http:// URL)."
-version: 1.4.0
+description: "Use when writing, reviewing, refactoring, or splitting React components, hooks, or their props and types — a new component, a component that has grown too large, state that leaks between components, unclear props, or a question about how to structure React code. Opinionated component architecture: single-responsibility splits, colocation, state isolation, explicit props, re-exported types, naming conventions, and practical file-size targets. Also covers React Native remote images that stay blank on Android (an http:// URL), and running a React Native app on web through an Expo web export (screens that never scroll, fonts, fixture data)."
+version: 1.5.0
 ---
 
 # React Best Practices Skill
@@ -200,3 +200,12 @@ Each one broke a real screen or its test once.
 - **Check the URL's scheme first.** Android 9+ blocks cleartext (`http://`) traffic by default, and `<Image>` then fails silently: an empty box, no error on screen. iOS (App Transport Security) and web may still show the same URL, or an older build with a lower target SDK did, which hides the cause.
 - **Fix the URL, not the platform.** Make the server return `https://` (see `devops-coolify` for a proxy that is not trusted). As a client-side guard, upgrade `http://` to `https://` in one small helper before the URL reaches `<Image>` or `Image.prefetch`, and use the upgraded URL as the cache key too. Do not turn on cleartext traffic for the whole app (`usesCleartextTraffic`).
 - **Test it:** a unit test that renders the item with an `http://` URL and asserts the `<Image>` source is `https://`.
+
+---
+
+### 14. React Native on web (an Expo web export for smoke checks or screenshots)
+
+- **Export only for the run.** `npx expo export --platform web --output-dir <dir>` needs `"web"` in `app.json`'s `expo.platforms`. If the app does not ship on web, add it in the script that exports and restore the file afterwards (also when the export fails), so `app.json` never changes in a commit.
+- **Screens that never scroll.** React Navigation's stack card on web is styled `min-height: 100%`, so the card grows with its content: a `ScrollView` never scrolls and a bottom tab bar ends up below the fold. On a phone the card has the screen's height. For a web capture or check, pin it to the viewport: for every CSS rule whose `minHeight` is `100%`, set `height: 100%` too. The styles are injected after load, so run the fix in a short loop (every 100 ms for the first seconds), not once.
+- **Fonts.** react-native-web asks for the platform's system font family (`Roboto` for an Android look). When the machine has none, map that family to a bundled font with an `@font-face` rule in the exported `index.html`; otherwise text widths differ from the device.
+- **Data.** Answer the app's API calls from fixtures with a `fetch` wrapper loaded before the bundle, instead of a live backend: see `dev-store-screenshots`.
