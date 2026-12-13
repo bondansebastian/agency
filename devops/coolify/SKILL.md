@@ -1,11 +1,15 @@
 ---
 name: devops-coolify
-description: Use when the user wants to manage Coolify (self-hosted PaaS) — deploying or restarting apps, checking server/project/resource status, viewing app or database logs, managing environment variables, contexts, tags, destinations, cloud-provider tokens, databases, or one-click services. Uses the Coolify MCP server when connected (preferred) and the `coolify` CLI as the fallback. Triggers on "coolify", "self-hosted PaaS", or coolify app/server/database/service/deploy/context commands.
-version: 1.5.0
+description: Use when the user wants to manage Coolify (self-hosted PaaS) — deploying or restarting apps, checking server/project/resource status, viewing app or database logs, managing environment variables, contexts, tags, destinations, cloud-provider tokens, databases, or one-click services. Uses the Coolify MCP server when connected (preferred) and the `coolify` CLI as the fallback. Also for troubleshooting an app hosted there: redirect loops behind Cloudflare, or http:// links from an app served over https. Triggers on "coolify", "self-hosted PaaS", or coolify app/server/database/service/deploy/context commands.
+version: 1.6.0
 license: MIT
 ---
 
 # Coolify
+
+## Extension counterpart
+
+Before doing anything else, check the available skills for one named `devops-coolify` in a plugin called `agency-<ext_name>` (for example `agency-extension:devops-coolify`). If one exists, load it now and follow it together with this skill; where the two differ, the counterpart wins. With several, the last one wins; the `context-management` skill gives the order. If none exists, carry on with this skill's defaults.
 
 Natural-language interface to [Coolify](https://coolify.io). **Preferred interface: the Coolify MCP server. Fallback interface: the `coolify` CLI.** CLI docs vendored from `coollabsio/coolify-cli` (v4.x branch, MIT license — see `LICENSE`) so this skill works standalone, without fetching external URLs.
 
@@ -131,7 +135,9 @@ Full quick-start reference: `references/llms.txt`.
 Lessons from real deployments. They apply to both interfaces.
 
 - **Deploy webhook:** Coolify 4.7+ accepts only `POST` on `/api/v1/deploy?uuid=<uuid>[,<uuid>]` (a `GET` returns 405), with `Authorization: Bearer <token>`. In CI, call it with `curl --fail-with-body -X POST` so an error status fails the step.
-- **Domain behind Cloudflare (or any proxy that terminates TLS):** set the application's domain with `http://`, not `https://`. With `https://`, Coolify's proxy redirects to HTTPS while Cloudflare connects over HTTP, which loops. Keep Cloudflare's SSL mode consistent with that choice.
+- **Domain behind Cloudflare (or any proxy that terminates TLS):** match the application's domain scheme to how Cloudflare reaches the origin. First look it up: the Cloudflare Tunnel's ingress `service` (`http://…:80` or `https://…:443`) or, without a tunnel, the zone's SSL mode. IF Cloudflare connects over plain HTTP (Flexible SSL, or a tunnel to port 80), THEN set the domain with `http://`: with `https://`, Coolify's proxy redirects to HTTPS while Cloudflare keeps connecting over HTTP, which loops. IF it connects over HTTPS (Full or Full (strict), or a tunnel to the proxy's port 443), THEN `https://` is right and does not loop.
+- **The app builds `http://` links although the site is served over https:** the framework does not trust Coolify's proxy, so it sees each request as plain HTTP and every URL it builds from the request (`url()`, `asset()`, redirects, `Storage::url()` on a disk with no `url` set) starts with `http://`. Native apps then fail on them (Android blocks cleartext, iOS ATS). Fix it in code: trust the proxy so `X-Forwarded-Proto` is honoured (Laravel: `$proxies` in `TrustProxies` set to the private Docker-network ranges, not `*`; other frameworks have the same setting). Changing `APP_URL` alone does not fix URLs built from the request; read the code that builds the link before you change an env var. After the deploy, check the live API response, not only the page.
+- **Website looks fine, but an API returns `http://` links:** suspect Cloudflare's Automatic HTTPS Rewrites. It rewrites `http://` links to `https://` in HTML responses only, never in JSON, so it hides the cause above on the website while apps that read the API still get `http://`.
 - **Container-to-container proxying (nginx):** a hostname written directly in `proxy_pass` is resolved once, at nginx startup. Coolify gives a redeployed container a new IP, so the proxy keeps the old IP and returns 502 until it restarts. Re-resolve per request through Docker's embedded DNS:
   ```nginx
   resolver 127.0.0.11 valid=10s ipv6=off;

@@ -1,7 +1,7 @@
 ---
 name: dev-guidelines
-description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds ten rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), when a call to an external service is rejected although everything looks right compare a working request with the failing one on the wire instead of guessing, test an integration against a fake server of the external API, give a default the user can change each time one API shape (optional field: left out = the stored default, given = exactly that), keep copied contact emails in step with the contact, explain behaviour to the user with concrete cases, before a merge switches a capability on, name what must be settled first, and measure before you optimize (same method before and after)."
-version: 1.7.0
+description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds eleven rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), when a call to an external service is rejected although everything looks right compare a working request with the failing one on the wire instead of guessing, test an integration against a fake server of the external API, give a default the user can change each time one API shape (optional field: left out = the stored default, given = exactly that), keep copied contact emails in step with the contact, explain behaviour to the user with concrete cases, before a merge switches a capability on, name what must be settled first, measure before you optimize (same method before and after), and before proposing a config or env change as a fix, read the code that builds the wrong value and confirm the setting feeds it."
+version: 1.8.0
 ---
 
 # Dev Guidelines
@@ -119,6 +119,14 @@ Before you change anything to make a build, a test suite or a page faster, measu
 - **Check the proxy.** Before you trust local runs to compare options, run the baseline locally once and see it is close to CI. If it isn't, measure in CI.
 - **Same method after.** Same machine, same fresh state, same command. Report before and after side by side, with the numbers.
 - **Confirm where it counts.** The first CI run of the pull request is the final number; say so if it differs from the local one.
+
+## Trace the value before you change a setting
+
+Before you propose changing a configuration value (an env var, a platform setting, a feature flag) as the fix for a wrong value the app produces, read the code that builds that value and confirm the setting feeds it.
+
+- **Follow it to the source.** Find the function that produces the wrong value and every input it reads (the request, the database, a config key with a default). A setting with the right name may not be read on that path at all.
+- **Say what the change will show.** Name the response or output that must change after the fix, and check it after the deploy.
+- **Why:** a production setting change costs a redeploy and the user's approval. When the value does not come from it, both are spent and the bug stays.
 
 ## Adding a guideline
 

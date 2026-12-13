@@ -1,7 +1,7 @@
 ---
 name: dev-react
-description: "Use when writing, reviewing, refactoring, or splitting React components, hooks, or their props and types — a new component, a component that has grown too large, state that leaks between components, unclear props, or a question about how to structure React code. Opinionated component architecture: single-responsibility splits, colocation, state isolation, explicit props, re-exported types, naming conventions, and practical file-size targets."
-version: 1.3.0
+description: "Use when writing, reviewing, refactoring, or splitting React components, hooks, or their props and types — a new component, a component that has grown too large, state that leaks between components, unclear props, or a question about how to structure React code. Opinionated component architecture: single-responsibility splits, colocation, state isolation, explicit props, re-exported types, naming conventions, and practical file-size targets. Also covers React Native remote images that stay blank on Android (an http:// URL)."
+version: 1.4.0
 ---
 
 # React Best Practices Skill
@@ -192,3 +192,11 @@ Each one broke a real screen or its test once.
 - **Tables that become cards on a phone hide their column headers.** Assert on the cell (`[data-label="Number"]`) instead of the `columnheader`, and give every non-primary cell a `data-label`.
 - **A control that shows a filter or tab only some roles may use** (a source tab, a number picker) renders from data the role may read, not from the role alone: with one source left there is nothing to choose, so show no control and keep the page as it was before the second source existed.
 - **A list of two sources with one title** needs a `title` rule written once (saved name, then profile name, then phone number, then the provider's id) and used by the row, the thread and the delete dialog, so the three never disagree.
+
+---
+
+### 13. React Native: remote images that stay blank on Android
+
+- **Check the URL's scheme first.** Android 9+ blocks cleartext (`http://`) traffic by default, and `<Image>` then fails silently: an empty box, no error on screen. iOS (App Transport Security) and web may still show the same URL, or an older build with a lower target SDK did, which hides the cause.
+- **Fix the URL, not the platform.** Make the server return `https://` (see `devops-coolify` for a proxy that is not trusted). As a client-side guard, upgrade `http://` to `https://` in one small helper before the URL reaches `<Image>` or `Image.prefetch`, and use the upgraded URL as the cache key too. Do not turn on cleartext traffic for the whole app (`usesCleartextTraffic`).
+- **Test it:** a unit test that renders the item with an `http://` URL and asserts the `<Image>` source is `https://`.
