@@ -1,7 +1,7 @@
 ---
 name: dev-react
-description: "Use when writing, reviewing, refactoring, or splitting React components, hooks, or their props and types — a new component, a component that has grown too large, state that leaks between components, unclear props, or a question about how to structure React code. Opinionated component architecture: single-responsibility splits, colocation, state isolation, explicit props, re-exported types, naming conventions, and practical file-size targets. Also covers React Native remote images that stay blank on Android (an http:// URL), and running a React Native app on web through an Expo web export (screens that never scroll, fonts, fixture data)."
-version: 1.5.0
+description: "Use when writing, reviewing, refactoring, or splitting React components, hooks, or their props and types — a new component, a component that has grown too large, state that leaks between components, unclear props, or a question about how to structure React code. Opinionated component architecture: single-responsibility splits, colocation, state isolation, explicit props, re-exported types, naming conventions, and practical file-size targets. Also covers React Native remote images that stay blank on Android (an http:// URL), running a React Native app on web through an Expo web export (screens that never scroll, fonts, fixture data, native-only APIs web still has), and moving a React Native or Expo app from JavaScript to strict TypeScript."
+version: 1.6.0
 ---
 
 # React Best Practices Skill
@@ -19,6 +19,8 @@ Load this skill when you are:
 - Deciding how to colocate, organize, or name component files
 - Applying SRP (Single Responsibility Principle) to React code
 - Deciding on component folder structure, state isolation, or prop contracts
+- Running a React Native app on web, or finding why it looks right on web and wrong on a device
+- Moving a React Native or Expo app from JavaScript to TypeScript
 
 ---
 
@@ -209,3 +211,16 @@ Each one broke a real screen or its test once.
 - **Screens that never scroll.** React Navigation's stack card on web is styled `min-height: 100%`, so the card grows with its content: a `ScrollView` never scrolls and a bottom tab bar ends up below the fold. On a phone the card has the screen's height. For a web capture or check, pin it to the viewport: for every CSS rule whose `minHeight` is `100%`, set `height: 100%` too. The styles are injected after load, so run the fix in a short loop (every 100 ms for the first seconds), not once.
 - **Fonts.** react-native-web asks for the platform's system font family (`Roboto` for an Android look). When the machine has none, map that family to a bundled font with an `@font-face` rule in the exported `index.html`; otherwise text widths differ from the device.
 - **Data.** Answer the app's API calls from fixtures with a `fetch` wrapper loaded before the bundle, instead of a live backend: see `dev-store-screenshots`.
+- **Web keeps APIs that native dropped.** react-native-web still exports helpers that React Native itself removed (for example `StyleSheet.absoluteFillObject`, gone from React Native 0.88 on native: a spread of it adds nothing, so an image or overlay gets no size on the phone). A web smoke test or web screenshot then looks right while the device is wrong. When a style is fine on web and broken on a device, check that every `StyleSheet` member and RN API the component uses exists in `react-native`'s own exports (`node_modules/react-native/Libraries/StyleSheet/`), and use what is there (`StyleSheet.absoluteFill`, or the explicit `position: 'absolute'` and edges). Say that the device check is still open.
+
+---
+
+### 15. Moving a React Native or Expo app to TypeScript
+
+- **Config.** `tsconfig.json` extends `expo/tsconfig.base` with `strict: true`, and `npm run typecheck` is `tsc --noEmit`, added to the repo's required checks. Add `typescript` and `@types/react` at the versions the SDK expects (`npx expo install`, or the pinned versions when that can't reach Expo). Keep the entry file and Node scripts in JavaScript when they run directly with Node.
+- **Rename mechanically first.** `git mv` every file under the app's source folder: `.tsx` when it contains JSX, `.ts` otherwise. Then run `tsc` once and count errors per folder; that count sizes the work and splits it.
+- **Shared types before any fixes.** Write the contract first (API response shapes, the Redux root state, action and thunk types, the navigation param list with the global `ReactNavigation.RootParamList` declaration so `useNavigation()` is typed everywhere). Then fix errors folder by folder (core modules, components, screens and containers), in parallel where the `token-saver` skill allows, with the tests last because they depend on everything.
+- **Tests without `@types/jest`.** Import the globals from `@jest/globals` (`describe`, `it`, `expect`, `jest`); `jest.mock` hoisting still works. Tests that read source files by path need the new extensions.
+- **A library without types** that the app uses for one or two functions gets a small `declare module` file with just those signatures instead of a new `@types` package; note it in the repo's `AGENTS.md`.
+- **No `any`, `@ts-ignore` or `@ts-expect-error`.** Use `unknown` and narrowing; cast only where API data enters (the HTTP client, reducer payloads). Type `connect()` with `ConnectedProps`.
+- **Behaviour stays the same.** Report every change the types forced (an unused prop dropped, a new null guard) and every bug they exposed but you left alone. Verify with the typecheck, the tests and the app's browser or web smoke check.
