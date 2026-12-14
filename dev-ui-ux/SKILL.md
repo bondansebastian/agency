@@ -1,7 +1,7 @@
 ---
 name: dev-ui-ux
 description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states). Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
-version: 1.3.3
+version: 1.3.4
 ---
 
 # UI/UX Best Practices — Hover & Clickable Feedback
@@ -21,7 +21,7 @@ Before writing the UI code, show the user a mockup and wait for their go-ahead o
 - Make it cheap: one static HTML file (or an Artifact, or an image), with the project's existing styles and real-looking sample data where you can. It shows layout, content and the main states (empty, loading, error) that matter; it is not the implementation.
 - Show it the way this environment allows: an Artifact, a file sent to the user, or a screenshot. If none of these is possible, describe the layout in a short text sketch and say why there is no visual mockup.
 - Show only the controls and states the request needs, and only edit paths that exist today (see `dev-guidelines`, "Stay inside the current flow"). Never add a control for something the product cannot do yet.
-- **Build the mockup on the app's real stylesheet** (copy its tokens and component rules, light and dark), with the real sidebar or shell around the page, so the user judges how the new part stacks on what exists. Outline what is new (a dashed accent outline) and leave everything else as it is today. Include the states that decide the design: each role that sees a different page, the phone width, and the dialog or empty state.
+- **Build the mockup on the app's real stylesheet** (copy its tokens and component rules, light and dark), with the real sidebar or shell around the page, so the user judges how the new part stacks on what exists. Outline what is new (a dashed accent outline) and leave everything else as it is today. Include the states that decide the design: each role that sees a different page, the phone width, and the dialog or empty state. Give every new line (a muted sub-line, a notice) the class the real code will use, and look at the mockup once for lines that run together: a `span` that gets its own line from a parent's layout rule in the app flows inline in a mockup that lacks that rule. Add the missing rule to the mockup, and make sure the real stylesheet has it too, so the built page stacks the same way.
 - **When the request changes navigation** (a menu name, a group, a tab), show the options side by side as sidebars, say which you recommend and why (group by job and by who uses it, no group for one link), and keep the old name as an option, with the cost of each (specs, videos, guides that name the label).
 - **When two lists merge into one**, show the mix, each source on its own, and the roles that see only one source; say which filters belong to which source and hide the rest in the mix.
 - Skip the mockup only when the user explicitly asks to skip it (for example "no mockup", "just build it"). That skip covers the request it was given for, not later ones.

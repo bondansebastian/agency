@@ -1,7 +1,7 @@
 ---
 name: dev-init-project
 description: "Use when setting up a new or existing repository for coding agents (Claude Code, Gemini CLI, Codex), when a repo has no AGENTS.md or has a CLAUDE.md or GEMINI.md with real content, when the user asks to \"write to agents.md\", when creating GitHub Actions workflows, before moving a Jira card for work done in a repo, before reporting a change as done, when opening or merging a PR, or after finishing a task in a claude.ai cloud session (to offer scripting the runtime setup in the environment's setup script)."
-version: 1.11.0
+version: 1.11.1
 ---
 
 # Project initiation
@@ -297,6 +297,7 @@ Script rules:
 | Turned on auto-merge, then pushed more commits (docs, AGENTS.md) | Push everything first; the PR can merge before the extra commits land |
 | Moved the card to Done because auto-merge was turned on | Follow the table in section 3; auto-merge is not a Jira event |
 | Moved the card because the `Deploy` run was green, without checking the deployed app | Confirm the new deployment finished and the app responds (section 3) |
+| The first typecheck in a fresh cloud session fails with `Cannot find module` inside a git submodule package | The submodule was checked out after the dependencies were installed. Run the install again (frozen lockfile) once the submodule is in place, then typecheck |
 | Assumed auto-merge would fire, on a repository where it is disabled | Check first; tell the user, or, when they already asked to merge, merge with `expectedHeadSha` pinned (section 4) |
 | Multi-arch images (`linux/amd64,linux/arm64`) built under QEMU for a single-architecture server | Build only the server's architecture, on a native runner of that architecture (section 7) |
 | Deploy step reads only `secrets.X`, and the value was saved as a variable | `${{ secrets.X \|\| vars.X }}` for values that are not sensitive (section 7) |
