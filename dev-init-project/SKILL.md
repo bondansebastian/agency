@@ -1,7 +1,7 @@
 ---
 name: dev-init-project
 description: "Use when setting up a new or existing repository for coding agents (Claude Code, Gemini CLI, Codex), when a repo has no AGENTS.md or has a CLAUDE.md or GEMINI.md with real content, when the user asks to \"write to agents.md\", when creating GitHub Actions workflows, before moving a Jira card for work done in a repo, before reporting a change as done, when opening or merging a PR, or after finishing a task in a claude.ai cloud session (to offer scripting the runtime setup in the environment's setup script)."
-version: 1.11.0
+version: 1.12.0
 ---
 
 # Project initiation
@@ -180,6 +180,7 @@ Add a test (run in `unit`) that parses the workflow YAML and fails if:
 2. Any backend integration spec file is run by zero matrix jobs, or by two or more.
 3. A backend module has no `integration` matrix entry.
 4. An app has a `playwright.config.ts`, but `tests.yml` has no `e2e` job that runs its `test:e2e`, or the `tests` gate doesn't list `e2e` in `needs`.
+5. Two tracked source modules have import paths that differ only in letter case, extension ignored (imports leave it out). On a case-insensitive file system (Windows, default macOS) `./FilterGroup` can resolve to `filterGroup.ts` beside `FilterGroup.tsx`, so a build on that OS breaks while every Linux check passes, often only in the release build after the merge. Check: list `git ls-files` for the source and test folders (for example `src test e2e scripts`), keep `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.mjs`, key each path by its path without the extension, lowercased, and fail when a key has two or more files.
 
 Checks 2 and 3 count backend module specs only. The Playwright specs in an app's `e2e/` folder belong to the `e2e` job.
 
@@ -316,6 +317,7 @@ Script rules:
 | A web UI app set up with no browser test script | Do section 8 during setup: Playwright, `test:e2e`, the smoke spec, the `e2e` job |
 | New UI or feature checked by hand in the browser, test scripts left as they were | Update the specs in `e2e/` in the same piece of work, then run `test:e2e` |
 | `e2e` job added to `Tests` but not to the gate's `needs` | Add it; the contract test (check 4) enforces it |
+| `filterGroup.ts` beside `FilterGroup.tsx`: Linux CI green, the Windows or macOS build breaks | Rename one; the contract test (check 5) fails on paths that differ only in case |
 | `webServer` runs a build when a dev server or preview would do | Start the dev server or the sample-data preview; build first only when the suite needs built output, never a Docker build |
 | Offered a cloud setup script in a local CLI or IDE session | Section 9 applies only when `CLAUDE_CODE_REMOTE` is `true` |
 | Proposed a new setup script when one already exists | Offer only the missing runtimes or packages; say nothing if none are missing |
