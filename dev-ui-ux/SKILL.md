@@ -1,7 +1,7 @@
 ---
 name: dev-ui-ux
-description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states). Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
-version: 1.3.3
+description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states), and whenever an action button (save, delete, edit, cancel, export, a workflow step) is added or changed, so it gets the icon of its intention from one registry. Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
+version: 1.4.0
 ---
 
 # UI/UX Best Practices — Hover & Clickable Feedback
@@ -20,6 +20,7 @@ Before writing the UI code, show the user a mockup and wait for their go-ahead o
 
 - Make it cheap: one static HTML file (or an Artifact, or an image), with the project's existing styles and real-looking sample data where you can. It shows layout, content and the main states (empty, loading, error) that matter; it is not the implementation.
 - Show it the way this environment allows: an Artifact, a file sent to the user, or a screenshot. If none of these is possible, describe the layout in a short text sketch and say why there is no visual mockup.
+- **Draw every action button with its icon** (see "Action buttons: an icon each"), so the user approves the icons together with the layout.
 - Show only the controls and states the request needs, and only edit paths that exist today (see `dev-guidelines`, "Stay inside the current flow"). Never add a control for something the product cannot do yet.
 - **Build the mockup on the app's real stylesheet** (copy its tokens and component rules, light and dark), with the real sidebar or shell around the page, so the user judges how the new part stacks on what exists. Outline what is new (a dashed accent outline) and leave everything else as it is today. Include the states that decide the design: each role that sees a different page, the phone width, and the dialog or empty state.
 - **When the request changes navigation** (a menu name, a group, a tab), show the options side by side as sidebars, say which you recommend and why (group by job and by who uses it, no group for one link), and keep the old name as an option, with the cost of each (specs, videos, guides that name the label).
@@ -37,10 +38,22 @@ After building the UI, look at it once in a real browser to catch visible bugs. 
    - saves one screenshot per width.
 2. Look at the screenshots once, for broken layout, overlapping or cut-off text, missing styles or images, and unreadable contrast.
 3. If you find a bug, fix it immediately, in the same piece of work, then re-run the script for that page only. Don't report the UI as done while a bug you found is still open.
-4. Keep the screenshots and the script out of the commit.
-5. Search the scripts. When you add or rename a button, link or label, grep the browser specs and scripted recordings for the same name. Matching by a name substring breaks when a new "Delete photo" button appears next to "Delete", or a second "Settings" link next to the first. Scripts select by exact name or by `href`/role, and are fixed in the same change.
+4. Look for text buttons without an icon: list every visible `.btn` (or the project's button class) with text and no `svg`, and add the missing icon through the registry (next section). A button that is only an icon, a link, a tab or a chip is not an action button and is skipped.
+5. Keep the screenshots and the script out of the commit.
+6. Search the scripts. When you add or rename a button, link or label, grep the browser specs and scripted recordings for the same name. Matching by a name substring breaks when a new "Delete photo" button appears next to "Delete", or a second "Settings" link next to the first. Scripts select by exact name or by `href`/role, and are fixed in the same change.
 
 How this fits the other skills: the smoke check finds bugs, it does not verify the change. Verification is still the `test:e2e` run that `token-saver` and `dev-init-project` (section 5) define, and the spec for the new UI is still written there. Their rule "do not open a browser to verify" is about verification and doesn't forbid this check; for the smoke check itself, this skill wins.
+
+## Action buttons: an icon each, one icon per intention
+
+Every button that does something (save, cancel, delete, edit, print, refresh, export, a workflow step) carries an icon next to its label, and the same intention has the same icon on every page of the app. A user learns each icon once; two icons for one action, or one icon for two actions, make the app read as unfinished or misleading.
+
+- **One registry.** Keep one map from intention to icon in the project (for example `ACTION_ICON = { save: "save", remove: "trash", cancel: "ban", … }`) and one small component (`<ActionIcon action="save" />`) that reads it. Every action button uses the component. Nobody picks an icon name by hand in a button.
+- **One intention, one icon.** The same intention (every "save", every "remove a line") shows the same icon everywhere. Words that differ but mean the same thing (Simpan / Save changes) share one intention. A different intention never shares an icon; when two really are the same action, list the second as a documented alias of the first, not as a separate icon.
+- **Search before you add.** Before a new button, look the intention up in the registry and reuse it. Only when it is not there, add the intention to the registry (and to the project's icon table in its README) first, pick an icon no other intention uses, and then use it.
+- **Pick the icon for the action, not the screen.** The icon says what the click does: a destructive confirm uses the icon of the destructive action (remove, cancel), not the generic "confirm" check. Keep the icon before the label (an arrow for "next" after it), small (about 14 px), `aria-hidden`, so the button's accessible name does not change and scripts that select by name keep working.
+- **What does not get one.** Icon-only buttons (a close X, a menu button), plain links, tabs, chips and status icons (alert, info) are not action buttons; they keep their own.
+- **Keep it true.** Add a unit test that every icon in the registry exists and that no two intentions share an icon (aliases excepted), and a browser check that walks the pages and fails on a text button without an icon. When the project writes its own rules file, say in one line that action buttons use the registry.
 
 ## Hover and clickable feedback
 
