@@ -106,6 +106,18 @@ mcp__atlassian__editJiraIssue(
 > )
 > ```
 
+> **Note — Atlassian MCP server named `Atlassian_MCP`:** its `createJiraIssue` rejects `timetracking` ("not found in the project's issue type metadata"). Create the issue first, then set the estimate with `editJiraIssue`, passing `fields` as a **list** of entries (not an object):
+>
+> ```
+> mcp__Atlassian_MCP__editJiraIssue(
+>   cloudId: "<cloud-id>",
+>   issueIdOrKey: "PROJ-123",
+>   fields: [{"id": "timetracking", "value": {"originalEstimate": "1h 30m"}}]
+> )
+> ```
+>
+> Then read the issue back to see the estimate, or trust the edit's answer. Never move the estimate into the description to get around the rejection.
+
 ### Transition Operations
 
 #### `mcp__atlassian__getTransitionsForJiraIssue`
