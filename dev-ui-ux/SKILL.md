@@ -1,7 +1,7 @@
 ---
 name: dev-ui-ux
-description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states), and whenever an action button (save, delete, edit, cancel, export, a workflow step) is added or changed, so it gets the icon of its intention from one registry. Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
-version: 1.4.0
+description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states), and whenever an action button (save, delete, edit, cancel, export, a workflow step) is added or changed, so it gets the icon of its intention from one registry, and whenever a sidebar, menu group, accordion or other collapsible region is built or changed, so it animates open and shut and a new sidebar starts collapsed. Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
+version: 1.5.0
 ---
 
 # UI/UX Best Practices — Hover & Clickable Feedback
@@ -55,6 +55,20 @@ Every button that does something (save, cancel, delete, edit, print, refresh, ex
 - **What does not get one.** Icon-only buttons (a close X, a menu button), plain links, tabs, chips and status icons (alert, info) are not action buttons; they keep their own.
 - **Keep it true.** Add a unit test that every icon in the registry exists and that no two intentions share an icon (aliases excepted), and a browser check that walks the pages and fails on a text button without an icon. When the project writes its own rules file, say in one line that action buttons use the registry.
 
+## Collapsible groups: they animate, and a new sidebar starts collapsed
+
+A sidebar group, accordion or any other region that opens and shuts **always slides**; toggling `hidden` or `display: none` alone makes the menu jump and is not done. This is the default for every sidebar the project builds or changes, and the user does not have to ask for it again.
+
+- **How (CSS only, no height measured in script).** Wrap the links in a container that is a grid with one row: `grid-template-rows: 1fr` open and `0fr` closed, an inner wrapper with `overflow: hidden; min-height: 0`, and a transition of about 200 ms (`cubic-bezier(.2,.9,.2,1)`) on `grid-template-rows` and `opacity`. This is the one allowed way to animate height; the "animate transform and opacity" advice below is for everything else.
+- **Closed means gone for the keyboard.** The closed container gets `visibility: hidden` (with the transition delayed by the duration, so it hides after the slide) and the `inert` attribute, so its links leave the Tab order and the accessibility tree. Keep `aria-expanded` and `aria-controls` on the toggle.
+- **The chevron turns in step** with the same duration and easing.
+- **No animation on first paint.** Render each group in its final state; the transition only runs on a later change, so nothing slides when the page loads.
+- **`prefers-reduced-motion: reduce` switches instantly** (no transition on the container or the chevron).
+- **Details that break otherwise:** the inner wrapper clips a focus ring, so give links an inset outline (`outline-offset` negative); put the space above the first link on the first child, not as a grid gap, so a closed group has no leftover gap; keep 44 px touch targets on the phone.
+- **Starts collapsed.** With no saved preference, every group starts collapsed except the one holding the current page, which is always open. A **saved preference is always kept**: "no preference" (nothing stored, unreadable or invalid storage) is different from an empty saved list ("the user opened everything"), which is a preference too. Store it per browser with every storage access in try/catch, and let the first click save the whole state. If the user asks for a different default, follow that.
+- **Show it in the mockup** (see "Before: show a mockup"): the default, one group opening and the reduced-motion behaviour.
+- **Tests.** A unit test for the state rules (nothing stored, `[]`, a list, bad JSON, blocked storage, the active group). Browser specs that touch a sidebar link call **one shared helper** that expands every group first; one spec checks the collapsed default, a toggle, the kept choice after a reload and reduced motion. Scripted recordings that click menu links do the same after sign-in.
+
 ## Hover and clickable feedback
 
 Purpose: Ensure consistent, accessible, and pleasant micro-interactions by requiring visible hover feedback for clickable elements and recommending smooth, respectful animations.
@@ -67,7 +81,7 @@ Guiding rule
 
 Recommendations
 - Provide a clear, perceivable hover state for buttons, links, controls, cards, and other interactive elements.
-- Prefer GPU-accelerated properties (transform, opacity) for animation to preserve performance and avoid layout thrashing.
+- Prefer GPU-accelerated properties (transform, opacity) for animation to preserve performance and avoid layout thrashing. The exception is a collapsible region, which animates through `grid-template-rows` (see "Collapsible groups").
 - Use short durations (100–200ms), with ~150ms as a practical default. Use gentle easing (e.g., cubic-bezier(.2,.9,.2,1)).
 - Respect `prefers-reduced-motion` and disable or simplify animations for users who opt out.
 - Ensure hover feedback is not the sole cue; include focus-visible and active/pressed states for keyboard and touch users.
