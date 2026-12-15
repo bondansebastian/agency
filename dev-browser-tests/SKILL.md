@@ -1,7 +1,7 @@
 ---
 name: dev-browser-tests
 description: "Use when writing, editing, reviewing, cleaning up or speeding up a Playwright browser spec (`e2e/*.spec.ts`, `test:e2e`) or its helpers (a `login()` helper, setup and cleanup), in any project, new or existing: adding a browser test for a page or a permission, a spec that is slow or will be copied for new pages, a suite that runs every test at phone, tablet and desktop width, or deciding whether a browser assert duplicates an API test."
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Browser tests
@@ -53,6 +53,15 @@ test.describe('products', () => {
 });
 ```
 
+## A helper that puts the page in a known state
+
+When a change flips a default that every spec meets (every sidebar group starts collapsed, a cookie banner appears, a tour opens), do not fix it spec by spec: add **one** helper next to `login()` that puts the page in the state the specs need (`openMenu(page)` expands every group), and call it from every spec that touches the affected controls.
+
+- Write it so it **tolerates the page changing under it**: a control may already be open, or open itself between your read and your click. Click what is still closed with a short timeout and ignore a click that finds nothing to do, in a bounded loop (about 20 tries), then **assert the end state** with a count (`expect(stillClosed).toHaveCount(0)`), so a real failure still fails.
+- One spec checks the new default itself (the collapsed state, the saved preference). Every other spec only calls the helper.
+
+A plain "click each closed toggle once" loop passed alone and failed 2 of 116 specs in the full run, because a toggle opened itself after the list was read.
+
 ## Removing a duplicate browser assert
 
 A browser assert is a duplicate only when an API test checks the same thing. Search the API tests for the route first.
@@ -71,6 +80,7 @@ A browser assert is a duplicate only when an API test checks the same thing. Sea
 
 - Copying the pattern of the spec next to it. An old spec that signs in through the form and runs at every width is the reason the suite is slow.
 - "This project's `AGENTS.md` has no `@layout` rule." This skill is the rule; write it into the app's `AGENTS.md` when you add the `grep`.
+- Fixing a flipped default in each spec (a click before every assert), or with a helper that clicks once and trusts the list it read. Use the one tolerant helper above.
 - Keeping a 403 check "so nothing is lost". It is not lost when the API test checks it; name that test.
 
 How CI runs the suite (one job per project, shards, a database per job) is in `dev-init-project` §8.
