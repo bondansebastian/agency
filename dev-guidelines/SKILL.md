@@ -1,7 +1,7 @@
 ---
 name: dev-guidelines
-description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds eleven rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), when a call to an external service is rejected although everything looks right compare a working request with the failing one on the wire instead of guessing, test an integration against a fake server of the external API, give a default the user can change each time one API shape (optional field: left out = the stored default, given = exactly that), keep copied contact emails in step with the contact, explain behaviour to the user with concrete cases, before a merge switches a capability on, name what must be settled first, measure before you optimize (same method before and after, and time the gaps between queries, not only the slow queries), and before proposing a config or env change as a fix, read the code that builds the wrong value and confirm the setting feeds it."
-version: 1.9.0
+description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds twelve rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), when a call to an external service is rejected although everything looks right compare a working request with the failing one on the wire instead of guessing, test an integration against a fake server of the external API, give a default the user can change each time one API shape (optional field: left out = the stored default, given = exactly that), keep copied contact emails in step with the contact, explain behaviour to the user with concrete cases, before a merge switches a capability on, name what must be settled first, measure before you optimize (same method before and after, and time the gaps between queries, not only the slow queries), before proposing a config or env change as a fix, read the code that builds the wrong value and confirm the setting feeds it, and build a \"remember me\" login that lasts until logout with a 400-day cookie renewed as it is used."
+version: 1.10.0
 ---
 
 # Dev Guidelines
@@ -128,6 +128,15 @@ Before you propose changing a configuration value (an env var, a platform settin
 - **Follow it to the source.** Find the function that produces the wrong value and every input it reads (the request, the database, a config key with a default). A setting with the right name may not be read on that path at all.
 - **Say what the change will show.** Name the response or output that must change after the fix, and check it after the deploy.
 - **Why:** a production setting change costs a redeploy and the user's approval. When the value does not come from it, both are spent and the bug stays.
+
+## A "remember me" login that lasts until logout
+
+Browsers keep a cookie for 400 days at most (Chrome caps a longer `Expires` or `Max-Age`), so a login with "no expiry" is a rolling one.
+
+- **Server:** the session row records that it is remembered. A remembered session has no idle limit and housekeeping skips it. Logout ends only that browser's session; deactivating the user or changing their password ends all of them, because every request still checks the session and the user on the server.
+- **Cookie:** with the box ticked, `Max-Age` is 400 days, and the server sends the cookie again as the session is used (at most about once a minute, and never on a response that already sets or clears it). It then lasts as long as the user opens the app within 400 days. With the box unticked, the cookie has no `Max-Age`, so it ends with the browser, as before.
+- **The box:** unticked by default; the login request takes it as an optional field that defaults to false.
+- **Tests:** the cookie with and without the box, the idle limit skipped, the session surviving a server restart, logout on one browser leaving another signed in, and deactivation and a password change ending a remembered session.
 
 ## Adding a guideline
 

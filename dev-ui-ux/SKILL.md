@@ -1,7 +1,7 @@
 ---
 name: dev-ui-ux
-description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states), and whenever an action button (save, delete, edit, cancel, export, a workflow step) is added or changed, so it gets the icon of its intention from one registry, and whenever a sidebar, menu group, accordion or other collapsible region is built or changed, so it animates open and shut and a new sidebar starts collapsed. Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
-version: 1.5.0
+description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states), and whenever an action button (save, delete, edit, cancel, export, a workflow step) is added or changed, so it gets the icon of its intention from one registry, and whenever a sidebar, menu group, accordion or other collapsible region is built or changed, so it animates open and shut and a new sidebar starts collapsed, and whenever a table that holds another table (a detail row) is restyled, so the inner one keeps its look. Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
+version: 1.6.0
 ---
 
 # UI/UX Best Practices — Hover & Clickable Feedback
@@ -54,6 +54,13 @@ Every button that does something (save, cancel, delete, edit, print, refresh, ex
 - **Pick the icon for the action, not the screen.** The icon says what the click does: a destructive confirm uses the icon of the destructive action (remove, cancel), not the generic "confirm" check. Keep the icon before the label (an arrow for "next" after it), small (about 14 px), `aria-hidden`, so the button's accessible name does not change and scripts that select by name keep working.
 - **What does not get one.** Icon-only buttons (a close X, a menu button), plain links, tabs, chips and status icons (alert, info) are not action buttons; they keep their own.
 - **Keep it true.** Add a unit test that every icon in the registry exists and that no two intentions share an icon (aliases excepted), and a browser check that walks the pages and fails on a text button without an icon. When the project writes its own rules file, say in one line that action buttons use the registry.
+
+## A table inside a table: child selectors
+
+A table that holds another table (a detail row that opens under a row, a breakdown inside a cell) is styled with child selectors: `.report > thead > tr > th`, `.report > tbody > tr.row > td`, `.report > tfoot > tr > td`. A descendant selector (`.report td`, `.report th`) also reaches every cell of the inner table, so a border or an alignment meant for the outer table quietly changes the detail too.
+
+- Write new rules for the outer table with child selectors, even when its old rules are descendant ones; leave the old rules alone unless the request is about them.
+- When the request says the inner table stays as it is, the browser test checks one of its cells still has the old style (for example `border-right-width` is `0px`).
 
 ## Collapsible groups: they animate, and a new sidebar starts collapsed
 
