@@ -1,7 +1,7 @@
 ---
 name: dev-init-project
 description: "Use when setting up a new or existing repository for coding agents (Claude Code, Gemini CLI, Codex), when a repo has no AGENTS.md or has a CLAUDE.md or GEMINI.md with real content, when the user asks to \"write to agents.md\", when creating GitHub Actions workflows, before moving a Jira card for work done in a repo, before reporting a change as done, when opening or merging a PR, or after finishing a task in a claude.ai cloud session (to offer scripting the runtime setup in the environment's setup script)."
-version: 1.13.0
+version: 1.14.0
 ---
 
 # Project initiation
@@ -61,6 +61,10 @@ List the project's statuses once (`listJiraStatuses`), then use exactly one row:
   - the card moves of section 3 apply to every card in the PR.
 
   Split into separate PRs only when the user asks, or when one part must ship on its own (it is ready while another part is blocked or still waits for the user's approval). If work from the same session is already on separate unmerged branches, combine it on one branch before asking to open the PR.
+- **A branch built on another unmerged branch:** once the base branch is squash-merged, its commits are not in
+  `main` by hash, so a PR from the stacked branch would show them again and conflict. Before asking to open the
+  PR, move the branch onto the new `main` with only its own commits (`git rebase --onto origin/main <old-base-tip>`),
+  run the checks again and push with `--force-with-lease`.
 - If the user declines, leave the branch pushed and the PR unopened.
 - As soon as the PR is open, turn on auto-merge with the squash method (GitHub `enable_pr_auto_merge` with `SQUASH`).
 - Push everything the PR needs before turning it on, including docs and `AGENTS.md` changes. The merge fires as soon as the required checks pass, and on most repos a merge to the default branch deploys.
@@ -172,6 +176,10 @@ When you create GitHub Actions workflows, create exactly these two in `.github/w
 - Build, publish and deploy happen here and only here, in that order.
 - **Build for the deploy target's CPU architecture only.** Find the target server's architecture first (for example `arm64` or `amd64`) and set `platforms:` of every image build to that one platform. An image with no manifest for the server's architecture fails to pull at deploy time.
 - **Build on a native runner of that architecture.** For `arm64`, use the GitHub-hosted `ubuntu-24.04-arm` runner instead of an x86 runner with QEMU emulation; emulation is several times slower, worst for native modules. IF you are unsure whether the account can use that runner (private repositories, plan limits), THEN check a sibling repository of the user that already uses it (the `dev-guidelines` skill) before falling back to QEMU.
+- **Or cross-compile, for a language that can.** Go (and Rust with a target) builds for another CPU without
+  emulation: start the build stage with `FROM --platform=$BUILDPLATFORM` and set `GOOS=linux GOARCH=$TARGETARCH`
+  (`CGO_ENABLED=0`) on the build, with the final stage on the target platform. The image then builds on any
+  runner in about the time of a native build, so no arm64 runner is needed.
 - **Read deploy settings from a secret or a variable.** People save values in GitHub's Variables instead of Secrets (and the reverse). For a value that is not sensitive, such as a deploy webhook URL, read both: `${{ secrets.NAME || vars.NAME }}`. A token stays a secret only.
 - **Make the deploy call fail loudly.** Call the platform's deploy webhook with the HTTP method its API documents (several, such as Coolify 4.7+, accept only `POST`) and with `curl --fail-with-body`, so a 4xx or 5xx fails the step instead of passing silently. When the settings are missing, skip the deploy step with a notice rather than failing.
 

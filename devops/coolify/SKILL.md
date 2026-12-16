@@ -1,7 +1,7 @@
 ---
 name: devops-coolify
 description: Use when the user wants to manage Coolify (self-hosted PaaS) — deploying or restarting apps, checking server/project/resource status, viewing app or database logs, managing environment variables, contexts, tags, destinations, cloud-provider tokens, databases, or one-click services. Uses the Coolify MCP server when connected (preferred) and the `coolify` CLI as the fallback. Also for troubleshooting an app hosted there: redirect loops behind Cloudflare, or http:// links from an app served over https. Triggers on "coolify", "self-hosted PaaS", or coolify app/server/database/service/deploy/context commands.
-version: 1.6.0
+version: 1.7.0
 license: MIT
 ---
 
@@ -149,6 +149,11 @@ Lessons from real deployments. They apply to both interfaces.
   1. Ask the user to open the application's **Logs** tab in the dashboard, which often shows the last lines.
   2. IF that is not enough, THEN propose (as a write, with confirmation) a temporary one-off service from the same image and the same environment that runs the start command once and stays alive (`sleep`), read its logs, and delete it with its volumes afterwards. Print only the error line; never print environment values. Remove any throwaway database or data it created.
   3. After the fix, reset the application's restart counter if the platform stopped restarting it.
+- **Image with no shell (distroless, `scratch`):** Coolify's own health check runs `curl` or `wget` through a
+  shell inside the container, so it fails on such an image and the deploy is rolled back although the app is
+  fine. Turn Coolify's health check off for that application, and give the binary a `healthcheck` subcommand
+  (it calls its own `/healthz` and exits 0 or 1) used by the image's `HEALTHCHECK`, so Docker still knows
+  whether the container is healthy.
 - **Design the app so this is cheap:** an app that validates its configuration at startup should fail with one clear line naming the variable and the rule it broke, never the value.
 
 ## Safety
