@@ -1,7 +1,7 @@
 ---
 name: token-saver
 description: "Invoke at the start of EVERY coding task the user requests (feature, bug fix, refactor, tests, migration, review), before reading code or writing a plan. Keeps token cost down by making the main model an orchestrator: plan once in a file, route each piece of work to the cheapest model that can do it, keep tool output out of the main context, and verify with commands instead of re-reading code."
-version: 1.6.0
+version: 1.7.0
 ---
 
 # Token Saver Skill
@@ -78,6 +78,10 @@ The brief is the only context the agent has. Keep it short by pointing, not past
 - Tell each agent which folders other agents are editing, and to verify only its own package when a
   repo-wide check fails on someone else's half-written files.
 - Run the repo-wide check once per group, after all its agents have finished.
+- When parallel agents build the two sides of one protocol or API (a server and its client, a relay and the
+  device that dials it), each side's tests use a fake of the other and can all pass while the two disagree.
+  Before reporting, run one throwaway cross test with both real builds talking to each other (start the real
+  server, point the real client at it, drive a few requests end to end), then delete it.
 - Agents that share one database or fixed ports (a test database, a dev server on :3000) may edit in parallel but must take turns running the tests that use them: tell each to run them through one lock, `flock /tmp/<repo>-e2e.lock <test command>`. Without it, two runs reseed or kill each other's server and fail at random.
 
 ## Keep the main context small
@@ -97,6 +101,11 @@ The brief is the only context the agent has. Keep it short by pointing, not past
 - Review a delegated task by its reported deviations and `git diff --stat`; open only the hunks that
   touch risky logic (money, permissions, migrations, data deletion).
 - A failed check goes back to the same agent with only the failing output.
+- Code that faces the internet or handles secrets (auth, tokens, a public proxy or relay, uploads) gets one
+  security review by a fresh agent before the PR: give it the code paths and a threat list (path tricks,
+  limit bypass, memory or connection exhaustion, header spoofing, secret leaks in logs or to a wrong host),
+  and none of your conclusions. Passing tests only show the cases someone thought of; a fresh reviewer finds
+  the ones nobody did. Fix what is real, and say in the report what it found.
 - A benchmark or script that sends queued jobs to a discarding queue (a `null` driver, a fake) still
   takes those jobs' unique or overlap locks in the shared cache, and nothing releases them until they
   expire. Clear those locks, or wait out their lifetime, before running checks against the same app:
