@@ -1,7 +1,7 @@
 ---
 name: dev-react
-description: "Use when writing, reviewing, refactoring, or splitting React components, hooks, or their props and types — a new component, a component that has grown too large, state that leaks between components, unclear props, or a question about how to structure React code. Opinionated component architecture: single-responsibility splits, colocation, state isolation, explicit props, re-exported types, naming conventions, and practical file-size targets. Also covers React Native remote images that stay blank on Android (an http:// URL), running a React Native app on web through an Expo web export (screens that never scroll, fonts, fixture data, native-only APIs web still has), and moving a React Native or Expo app from JavaScript to strict TypeScript."
-version: 1.7.0
+description: "Use when writing, reviewing, refactoring, or splitting React components, hooks, or their props and types — a new component, a component that has grown too large, state that leaks between components, unclear props, or a question about how to structure React code. Opinionated component architecture: single-responsibility splits, colocation, state isolation, explicit props, re-exported types, naming conventions, and practical file-size targets. Also covers React Native remote images that stay blank on Android (an http:// URL), running a React Native app on web through an Expo web export (screens that never scroll, fonts, fixture data, native-only APIs web still has), moving a React Native or Expo app from JavaScript to strict TypeScript, and web apps opened on a plain-http LAN address (no `crypto.randomUUID` or other secure-context APIs; client-made IDs and idempotency keys)."
+version: 1.8.0
 ---
 
 # React Best Practices Skill
@@ -225,3 +225,15 @@ Each one broke a real screen or its test once.
 - **A library without types** that the app uses for one or two functions gets a small `declare module` file with just those signatures instead of a new `@types` package; note it in the repo's `AGENTS.md`.
 - **No `any`, `@ts-ignore` or `@ts-expect-error`.** Use `unknown` and narrowing; cast only where API data enters (the HTTP client, reducer payloads). Type `connect()` with `ConnectedProps`.
 - **Behaviour stays the same.** Report every change the types forced (an unused prop dropped, a new null guard) and every bug they exposed but you left alone. Verify with the typecheck, the tests and the app's browser or web smoke check.
+
+---
+
+### 16. Web apps served on a plain-http LAN address
+
+An app opened at `http://192.168.1.10:8480` is not a secure context, so browser APIs that need one are missing there,
+while every test on `localhost` passes.
+
+- **`crypto.randomUUID()` is undefined.** For client-made IDs (idempotency keys, temporary row IDs), build them from
+  `crypto.getRandomValues`, which works everywhere.
+- The same holds for the clipboard write API, service workers and `navigator.mediaDevices`: check for them and fall
+  back, or say in the UI that the feature needs https.
