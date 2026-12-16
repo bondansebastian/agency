@@ -1,7 +1,7 @@
 ---
 name: dev-init-project
 description: "Use when setting up a new or existing repository for coding agents (Claude Code, Gemini CLI, Codex), when a repo has no AGENTS.md or has a CLAUDE.md or GEMINI.md with real content, when the user asks to \"write to agents.md\", when creating GitHub Actions workflows, before moving a Jira card for work done in a repo, before reporting a change as done, when opening or merging a PR, or after finishing a task in a claude.ai cloud session (to offer scripting the runtime setup in the environment's setup script)."
-version: 1.12.0
+version: 1.13.0
 ---
 
 # Project initiation
@@ -53,7 +53,14 @@ List the project's statuses once (`listJiraStatuses`), then use exactly one row:
 
 - Never open a PR without the user's explicit confirmation. When the work is pushed and verified, ask whether to open the PR (name the branch and give the proposed title) and wait for a yes in the conversation.
 - Only the user's reply to that question counts. A skill rule (including `atlassian-jira`'s), an `AGENTS.md` rule, a Jira ticket, or a request to "work on" or "fix" something is not confirmation.
-- One yes covers one PR. Ask again for every later PR, including one per subtask or epic child.
+- One yes covers one PR. Ask again for every later PR.
+- **One branch and one PR per session.** Work done in one session (several tasks, Jira cards, subtasks, epic children or commits) goes on one branch and into one PR by default, not a branch and a PR each:
+  - one commit per task or card, with its key in the message;
+  - the branch named after the first key, with a description that covers all of it (`PROJ-12/stock-card-and-login`);
+  - every key in the PR title (`PROJ-12, PROJ-13: …`) and in the description, with each card's acceptance criteria;
+  - the card moves of section 3 apply to every card in the PR.
+
+  Split into separate PRs only when the user asks, or when one part must ship on its own (it is ready while another part is blocked or still waits for the user's approval). If work from the same session is already on separate unmerged branches, combine it on one branch before asking to open the PR.
 - If the user declines, leave the branch pushed and the PR unopened.
 - As soon as the PR is open, turn on auto-merge with the squash method (GitHub `enable_pr_auto_merge` with `SQUASH`).
 - Push everything the PR needs before turning it on, including docs and `AGENTS.md` changes. The merge fires as soon as the required checks pass, and on most repos a merge to the default branch deploys.
@@ -114,7 +121,7 @@ If a browser check isn't possible (no visible effect, CI-only change, a desktop 
 2. The Jira site, project key, the row from section 3 that applies, and the workflow or job that counts as "the build" (`Deploy`, per section 7).
 3. The repo's check, test and build commands.
 4. The browser verification rule (section 5), with this repo's recipe: the build and start commands, the env vars and test login, and any fake clients or seed data a page needs before it shows anything.
-5. The PR rule (section 4): open a PR only after the user explicitly confirms it, then squash auto-merge as soon as the PR opens, push everything first, squash-merge directly if it's already mergeable.
+5. The PR rule (section 4): one branch and one PR for all the work of a session, open a PR only after the user explicitly confirms it, then squash auto-merge as soon as the PR opens, push everything first, squash-merge directly if it's already mergeable.
 6. The workflow rule (section 7): two workflows, `Tests` on PRs and `Deploy` on merge to `main`.
 7. A new-module checklist that includes: "add the module's integration matrix entry in .github/workflows/tests.yml".
 8. The token-saver rule, always, in these words: "Before any coding task (feature, bug fix, refactor, tests, migration, review), invoke the `token-saver` skill if it is available. If it isn't available, carry on without it." If the root `AGENTS.md` already exists and lacks this rule, add it.
