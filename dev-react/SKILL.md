@@ -1,7 +1,7 @@
 ---
 name: dev-react
 description: "Use when writing, reviewing, refactoring, or splitting React components, hooks, or their props and types — a new component, a component that has grown too large, state that leaks between components, unclear props, or a question about how to structure React code. Opinionated component architecture: single-responsibility splits, colocation, state isolation, explicit props, re-exported types, naming conventions, and practical file-size targets. Also covers React Native remote images that stay blank on Android (an http:// URL), running a React Native app on web through an Expo web export (screens that never scroll, fonts, fixture data, native-only APIs web still has), moving a React Native or Expo app from JavaScript to strict TypeScript, and web apps opened on a plain-http LAN address (no `crypto.randomUUID` or other secure-context APIs; client-made IDs and idempotency keys)."
-version: 1.7.0
+version: 1.8.0
 ---
 
 # React Best Practices Skill
@@ -190,6 +190,7 @@ Each one broke a real screen or its test once.
 - **An `aria-label` on a button makes its children presentational.** An `<img alt="Photo">` inside `<button aria-label="Open photo">` is not found by `getByRole('img')`. Query it with `img[alt="Photo"]`, or drop the `aria-label` and let the image's alt name the button.
 - **A list that shows "still loading" items must refetch by itself.** With `refetchOnWindowFocus: false`, an item that is pending (a file the server is still downloading) never updates. Give the query a `refetchInterval` function that returns a delay only while something is pending, and `false` otherwise, so polling stops by itself.
 - **TanStack Query retries a failed load.** A 404 page takes about seven seconds to appear (three retries with back-off). A browser test that waits for "not found" needs a timeout above that, or the query needs `retry: false` for 4xx.
+- **After a delete, drop the deleted record's query instead of refetching it.** A delete mutation that awaits `invalidateQueries` for the record's own detail query refetches a row that no longer exists: it answers 404 and retries for about seven seconds, so the redirect to the list or parent waits. In `onSuccess` call `queryClient.removeQueries({ queryKey })` for the deleted record, invalidate only the lists, then navigate; and give the detail query `retry` off for 4xx.
 - **A dialog is unmounted a moment after `close()`.** The `close` event, the state update and the unmount come after the call. A test that asserts "the secret is gone from the page" right after clicking Done checks too early: poll (`expect.poll`) instead of reading once.
 - **Tables that become cards on a phone hide their column headers.** Assert on the cell (`[data-label="Number"]`) instead of the `columnheader`, and give every non-primary cell a `data-label`.
 - **A control that shows a filter or tab only some roles may use** (a source tab, a number picker) renders from data the role may read, not from the role alone: with one source left there is nothing to choose, so show no control and keep the page as it was before the second source existed.

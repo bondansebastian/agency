@@ -1,7 +1,7 @@
 ---
 name: dev-ui-ux
 description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states), and whenever an action button (save, delete, edit, cancel, export, a workflow step) is added or changed, so it gets the icon of its intention from one registry, and whenever a sidebar, menu group, accordion or other collapsible region is built or changed, so it animates open and shut and a new sidebar starts collapsed, and whenever a table that holds another table (a detail row) is restyled, so the inner one keeps its look. Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
-version: 1.6.0
+version: 1.7.0
 ---
 
 # UI/UX Best Practices — Hover & Clickable Feedback
@@ -54,6 +54,13 @@ Every button that does something (save, cancel, delete, edit, print, refresh, ex
 - **Pick the icon for the action, not the screen.** The icon says what the click does: a destructive confirm uses the icon of the destructive action (remove, cancel), not the generic "confirm" check. Keep the icon before the label (an arrow for "next" after it), small (about 14 px), `aria-hidden`, so the button's accessible name does not change and scripts that select by name keep working.
 - **What does not get one.** Icon-only buttons (a close X, a menu button), plain links, tabs, chips and status icons (alert, info) are not action buttons; they keep their own.
 - **Keep it true.** Add a unit test that every icon in the registry exists and that no two intentions share an icon (aliases excepted), and a browser check that walks the pages and fails on a text button without an icon. When the project writes its own rules file, say in one line that action buttons use the registry.
+
+## A responsive breakpoint follows the width the content gets
+
+Choose the breakpoint at which a bar, a row of buttons or a table stops fitting from the width the content really has, not from the device class. A labelled action bar fit at 1440px and at 390px and still overflowed at 820px, because a 240px sidebar left only about 500px of main width. A tablet is not "desktop minus a little".
+
+- Measure the available width of the content area (the page minus the sidebar), and switch the dense form (icons only, a menu, cards) at the width where the longest realistic content stops fitting. Keep the accent action labelled when the rest turns icon only.
+- Keep a layout test at tablet width (820px) next to phone and desktop for every page with a bar or a wide row: assert the page does not scroll sideways and that touch targets are big enough. A check at two widths misses the middle one.
 
 ## A table inside a table: child selectors
 
