@@ -1,7 +1,7 @@
 ---
 name: dev-guidelines
-description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds twelve rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), when a call to an external service is rejected although everything looks right compare a working request with the failing one on the wire instead of guessing, test an integration against a fake server of the external API, give a default the user can change each time one API shape (optional field: left out = the stored default, given = exactly that), keep copied contact emails in step with the contact, explain behaviour to the user with concrete cases, before a merge switches a capability on, name what must be settled first, measure before you optimize (same method before and after, and time the gaps between queries, not only the slow queries), before proposing a config or env change as a fix, read the code that builds the wrong value and confirm the setting feeds it, and build a \"remember me\" login that lasts until logout with a 400-day cookie renewed as it is used."
-version: 1.10.0
+description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds thirteen rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), when a call to an external service is rejected although everything looks right compare a working request with the failing one on the wire instead of guessing, test an integration against a fake server of the external API, give a default the user can change each time one API shape (optional field: left out = the stored default, given = exactly that), keep copied contact emails in step with the contact, explain behaviour to the user with concrete cases, before a merge switches a capability on, name what must be settled first, measure before you optimize (same method before and after, and time the gaps between queries, not only the slow queries), before proposing a config or env change as a fix, read the code that builds the wrong value and confirm the setting feeds it, build a \"remember me\" login that lasts until logout with a 400-day cookie renewed as it is used, and in a test compare database values as numbers or dates, not as the text the database prints."
+version: 1.11.0
 ---
 
 # Dev Guidelines
@@ -137,6 +137,14 @@ Browsers keep a cookie for 400 days at most (Chrome caps a longer `Expires` or `
 - **Cookie:** with the box ticked, `Max-Age` is 400 days, and the server sends the cookie again as the session is used (at most about once a minute, and never on a response that already sets or clears it). It then lasts as long as the user opens the app within 400 days. With the box unticked, the cookie has no `Max-Age`, so it ends with the browser, as before.
 - **The box:** unticked by default; the login request takes it as an optional field that defaults to false.
 - **Tests:** the cookie with and without the box, the idle limit skipped, the session surviving a server restart, logout on one browser leaving another signed in, and deactivation and a password change ending a remembered session.
+
+## Compare database values as numbers in tests
+
+A test that reads a database column as text (`CONVERT(varchar, ...)`, `CAST(... AS text)`, `::text`) asserts the database's print format, not the value. That format is easy to guess wrong and is often not what the docs suggest.
+
+- **Read the value as a number or a date** where the driver allows it, and compare it as one (`toBe(39621120)`, a parsed date).
+- **When you must compare text** (for example a generic "these columns are equal" check over many column types), compare two reads made the same way with each other, and do not hard-code the text of one value.
+- **If a literal is unavoidable,** take it from a real run against the same database engine, never from memory. Example: SQL Server's `CONVERT(varchar(80), <money>, 121)` gives `"39,621,120.00"` (thousands separators, 2 decimals), not `"39621120.0000"`; guessing cost a CI round.
 
 ## Adding a guideline
 
