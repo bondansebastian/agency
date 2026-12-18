@@ -1,7 +1,7 @@
 ---
 name: dev-ui-ux
-description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states), and whenever an action button (save, delete, edit, cancel, export, a workflow step) is added or changed, so it gets the icon of its intention from one registry, and whenever a sidebar, menu group, accordion or other collapsible region is built or changed, so it animates open and shut and a new sidebar starts collapsed, and whenever a table that holds another table (a detail row) is restyled, so the inner one keeps its look. Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
-version: 1.7.0
+description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states), and whenever an action button (save, delete, edit, cancel, export, a workflow step) is added or changed, so it gets the icon of its intention from one registry, and whenever a sidebar, menu group, accordion or other collapsible region is built or changed, so it animates open and shut and a new sidebar starts collapsed, and whenever a left sidebar can shrink to icons, so it keeps every link reachable and opens over the page while the mouse rests on it, and whenever a table that holds another table (a detail row) is restyled, so the inner one keeps its look. Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
+version: 1.8.0
 ---
 
 # UI/UX Best Practices — Hover & Clickable Feedback
@@ -82,6 +82,24 @@ A sidebar group, accordion or any other region that opens and shuts **always sli
 - **Starts collapsed.** With no saved preference, every group starts collapsed except the one holding the current page, which is always open. A **saved preference is always kept**: "no preference" (nothing stored, unreadable or invalid storage) is different from an empty saved list ("the user opened everything"), which is a preference too. Store it per browser with every storage access in try/catch, and let the first click save the whole state. If the user asks for a different default, follow that.
 - **Show it in the mockup** (see "Before: show a mockup"): the default, one group opening and the reduced-motion behaviour.
 - **Tests.** A unit test for the state rules (nothing stored, `[]`, a list, bad JSON, blocked storage, the active group). Browser specs that touch a sidebar link call **one shared helper** that expands every group first; one spec checks the collapsed default, a toggle, the kept choice after a reload and reduced motion. Scripted recordings that click menu links do the same after sign-in.
+
+## A sidebar that shrinks to icons: hover opens it over the page
+
+From the width where the sidebar sits beside the page, the user can shrink it to an **icon rail** and get the width back for the page. The rail is the default every project gets when it builds or changes such a sidebar; the user does not have to ask for it again.
+
+- **One toggle, next to the brand** ("Collapse menu" / "Expand menu", or the app's own words), with `aria-expanded` and `aria-controls` pointing at the nav. Below the sidebar breakpoint the toggle is hidden and the phone menu works as before.
+- **The rail is about 64 px.** Group labels, the brand text and the user's name go; group separators become a thin line; every link keeps its icon, centred, with a 44 px target on touch screens. Buttons in the footer (sign out, update) turn icon only.
+- **Every link keeps its name**: a `title` tooltip while it is a rail, and the text itself stays in the DOM, visually hidden, for screen readers. Never `display: none` the label.
+- **Hover opens it over the page ("peek").** When the mouse rests on the rail for about 150 ms it opens to its full width **on top of the page** (the grid column stays 64 px; the sidebar gets `position: relative`, a `z-index` above the sticky top bar and a shadow), and it shrinks back about 250 ms after the mouse leaves. The page never moves, so nothing under the pointer jumps.
+  - Mouse only: listen to `pointerenter`/`pointerleave` and act only when `event.pointerType === "mouse"`. On a touch screen a tap must follow the link, not open the rail.
+  - The keyboard gets the same: Tab into the rail (`:focus-visible` on the focused element) opens it at once, focus leaving it (check `relatedTarget` is outside) or **Escape** shrinks it.
+  - Following a link closes the peek. While peeking, drop the tooltips (the names are visible).
+  - Peeking is not a saved state: only the toggle changes the preference.
+  - Write the hide rules as `.sidebar.is-collapsed:not(.is-peek) …`, so one class brings the whole full sidebar back while peeking.
+- **The choice is saved per user**, in `localStorage` under a key that includes the signed-in user's id, read and written in try/catch (blocked storage or bad JSON means "not set"). A reload keeps it.
+- **Another panel that pushes the page** (a chat or details sidebar on the right) takes its own grid column; the rail's column is independent of it.
+- **Show it in the mockup**: the full sidebar, the rail, and the rail peeking over a page.
+- **Tests.** Browser specs: shrink, the rail's width, link names as tooltips, the kept choice after a reload; hover a link and see the full width and the names while the page's left edge stays put; move away and it shrinks; Tab in opens it and Escape shrinks it.
 
 ## Hover and clickable feedback
 
