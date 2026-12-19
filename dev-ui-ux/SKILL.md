@@ -1,7 +1,7 @@
 ---
 name: dev-ui-ux
 description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states), and whenever an action button (save, delete, edit, cancel, export, a workflow step) is added or changed, so it gets the icon of its intention from one registry, and whenever a sidebar, menu group, accordion or other collapsible region is built or changed, so it animates open and shut and a new sidebar starts collapsed, and whenever a left sidebar can shrink to icons, so it keeps every link reachable and opens over the page while the mouse rests on it, and whenever a table that holds another table (a detail row) is restyled, so the inner one keeps its look. Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
-version: 1.8.0
+version: 1.8.1
 ---
 
 # UI/UX Best Practices — Hover & Clickable Feedback
@@ -156,6 +156,7 @@ Cards & interactive regions
 Accessibility & keyboard
 - Implement `:focus-visible` styles that mirror hover styles so keyboard users receive the same feedback.
 - Do not use color alone to indicate interactivity; combine color with movement, underline, shadow, or an icon state change.
+- When a wrapper draws the focus ring (for example `.field:focus-within` around a textarea), the element inside must not draw a second one. A global `:focus-visible { box-shadow: … }` also hits the inner element, and `outline: none` does not remove a box-shadow, so a square ring shows inside the round one. Reset both on the inner element's `:focus-visible` (`outline: none; box-shadow: none`), and check in a browser spec that the inner element's computed `box-shadow` is `none` on focus while the wrapper's is not.
 
 Performance and best practices
 - Animate transform and opacity where possible; avoid animating layout properties (width/height/top/left) in critical paths.
@@ -169,6 +170,7 @@ Testing checklist
 
 Common pitfalls
 - Relying solely on color changes (fails color-blind users).
+- A square focus ring inside a rounded field: the global ring reaches the inner element because only its `outline` was reset.
 - Long, slow transitions ( > 300ms ) that feel laggy.
 - Animating properties that force layout and cause jank.
 
