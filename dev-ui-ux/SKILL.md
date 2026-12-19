@@ -1,7 +1,7 @@
 ---
 name: dev-ui-ux
-description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states), and whenever an action button (save, delete, edit, cancel, export, a workflow step) is added or changed, so it gets the icon of its intention from one registry, and whenever a sidebar, menu group, accordion or other collapsible region is built or changed, so it animates open and shut and a new sidebar starts collapsed, and whenever a left sidebar can shrink to icons, so it keeps every link reachable and opens over the page while the mouse rests on it, and whenever a table that holds another table (a detail row) is restyled, so the inner one keeps its look. Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
-version: 1.8.0
+description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states), and whenever an action button (save, delete, edit, cancel, export, a workflow step) is added or changed, so it gets the icon of its intention from one registry, and whenever a sidebar, menu group, accordion or other collapsible region is built or changed, so it animates open and shut and a new sidebar starts collapsed, and whenever a left sidebar can shrink to icons, so it keeps every link reachable, slides between full and rail and opens over the page while the mouse rests on it, and whenever a table that holds another table (a detail row) is restyled, so the inner one keeps its look. Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
+version: 1.9.0
 ---
 
 # UI/UX Best Practices — Hover & Clickable Feedback
@@ -89,6 +89,12 @@ From the width where the sidebar sits beside the page, the user can shrink it to
 
 - **One toggle, next to the brand** ("Collapse menu" / "Expand menu", or the app's own words), with `aria-expanded` and `aria-controls` pointing at the nav. Below the sidebar breakpoint the toggle is hidden and the phone menu works as before.
 - **The rail is about 64 px.** Group labels, the brand text and the user's name go; group separators become a thin line; every link keeps its icon, centred, with a 44 px target on touch screens. Buttons in the footer (sign out, update) turn icon only.
+- **Collapse, expand and peek always slide.** Jumping between the full sidebar and the rail is not done; this is the default and the user does not have to ask for it again.
+  - **How (CSS only, no width measured in script).** The grid column that holds the sidebar and the sidebar's own width both transition for about 200 ms (`cubic-bezier(.2,.9,.2,1)`, the same easing as the collapsible groups), so the page column follows in the same movement. A peek slides the sidebar's width over the page; the page column stays where it is.
+  - **The words fade, they do not vanish.** Brand text, group labels, the user's name and footer button labels go through `opacity` (and a clip by the sidebar's `overflow: hidden`) instead of `display: none`, so nothing wraps or jumps halfway; `white-space: nowrap` on them. The link names stay in the DOM (see the next point).
+  - **No animation on first paint or reload.** Render the saved state as it is; the transition only runs on a later toggle or peek.
+  - **`prefers-reduced-motion: reduce` switches instantly** (no transition on the column, the width or the words).
+  - Keep the 44 px touch target, the focus ring and the keyboard peek working while it moves.
 - **Every link keeps its name**: a `title` tooltip while it is a rail, and the text itself stays in the DOM, visually hidden, for screen readers. Never `display: none` the label.
 - **Hover opens it over the page ("peek").** When the mouse rests on the rail for about 150 ms it opens to its full width **on top of the page** (the grid column stays 64 px; the sidebar gets `position: relative`, a `z-index` above the sticky top bar and a shadow), and it shrinks back about 250 ms after the mouse leaves. The page never moves, so nothing under the pointer jumps.
   - Mouse only: listen to `pointerenter`/`pointerleave` and act only when `event.pointerType === "mouse"`. On a touch screen a tap must follow the link, not open the rail.
@@ -98,8 +104,8 @@ From the width where the sidebar sits beside the page, the user can shrink it to
   - Write the hide rules as `.sidebar.is-collapsed:not(.is-peek) …`, so one class brings the whole full sidebar back while peeking.
 - **The choice is saved per user**, in `localStorage` under a key that includes the signed-in user's id, read and written in try/catch (blocked storage or bad JSON means "not set"). A reload keeps it.
 - **Another panel that pushes the page** (a chat or details sidebar on the right) takes its own grid column; the rail's column is independent of it.
-- **Show it in the mockup**: the full sidebar, the rail, and the rail peeking over a page.
-- **Tests.** Browser specs: shrink, the rail's width, link names as tooltips, the kept choice after a reload; hover a link and see the full width and the names while the page's left edge stays put; move away and it shrinks; Tab in opens it and Escape shrinks it.
+- **Show it in the mockup**: the full sidebar, the rail, and the rail peeking over a page, and say that collapse, expand and peek slide.
+- **Tests.** Browser specs: shrink, the rail's width, link names as tooltips, the kept choice after a reload; hover a link and see the full width and the names while the page's left edge stays put; move away and it shrinks; Tab in opens it and Escape shrinks it. Check the motion too: the computed `transition-duration` of the shell is non-zero after a toggle and `0s` with `reducedMotion: 'reduce'` emulated, the final widths are the full and the rail width, and a reload with the rail saved starts without a transition.
 
 ## Hover and clickable feedback
 
