@@ -1,7 +1,7 @@
 ---
 name: dev-init-project
 description: "Use when setting up a new or existing repository for coding agents (Claude Code, Gemini CLI, Codex), when a repo has no AGENTS.md or has a CLAUDE.md or GEMINI.md with real content, when the user asks to \"write to agents.md\", when creating GitHub Actions workflows, before moving a Jira card for work done in a repo, before reporting a change as done, when opening or merging a PR, or after finishing a task in a claude.ai cloud session (to offer scripting the runtime setup in the environment's setup script)."
-version: 1.14.0
+version: 1.14.1
 ---
 
 # Project initiation
@@ -180,7 +180,7 @@ When you create GitHub Actions workflows, create exactly these two in `.github/w
   emulation: start the build stage with `FROM --platform=$BUILDPLATFORM` and set `GOOS=linux GOARCH=$TARGETARCH`
   (`CGO_ENABLED=0`) on the build, with the final stage on the target platform. The image then builds on any
   runner in about the time of a native build, so no arm64 runner is needed.
-- **Read deploy settings from a secret or a variable.** People save values in GitHub's Variables instead of Secrets (and the reverse). For a value that is not sensitive, such as a deploy webhook URL, read both: `${{ secrets.NAME || vars.NAME }}`. A token stays a secret only.
+- **Read deploy and build settings from a secret or a variable.** People save values in GitHub's Variables instead of Secrets (and the reverse). For a value that is not sensitive, read both: `${{ secrets.NAME || vars.NAME }}`. That covers deploy settings, such as a webhook URL, and every value a build bakes in or a release passes to it, such as a seeded user name or display name, an app name or a public URL. Write it that way in every place the workflow passes the value (the build step's `env`, the image's build secrets or arguments). A password, a token or a key stays a secret only. Before you tell the user which names to add, say which kind each one is.
 - **Make the deploy call fail loudly.** Call the platform's deploy webhook with the HTTP method its API documents (several, such as Coolify 4.7+, accept only `POST`) and with `curl --fail-with-body`, so a 4xx or 5xx fails the step instead of passing silently. When the settings are missing, skip the deploy step with a notice rather than failing.
 
 ### Shared setup
@@ -315,7 +315,7 @@ Script rules:
 | Moved the card because the `Deploy` run was green, without checking the deployed app | Confirm the new deployment finished and the app responds (section 3) |
 | Assumed auto-merge would fire, on a repository where it is disabled | Check first; tell the user, or, when they already asked to merge, merge with `expectedHeadSha` pinned (section 4) |
 | Multi-arch images (`linux/amd64,linux/arm64`) built under QEMU for a single-architecture server | Build only the server's architecture, on a native runner of that architecture (section 7) |
-| Deploy step reads only `secrets.X`, and the value was saved as a variable | `${{ secrets.X \|\| vars.X }}` for values that are not sensitive (section 7) |
+| Deploy or build step reads only `secrets.X` (a seeded user name, a display name, a webhook URL), and the value was saved as a variable | `${{ secrets.X \|\| vars.X }}` for values that are not sensitive, in every place the value is passed (section 7) |
 | Deploy webhook called with `GET`, or without `--fail-with-body` | Use the method the platform documents and fail the step on an error status (section 7) |
 | One `ci.yml` that lints, tests, builds and deploys | Split into `Tests` (PR only) and `Deploy` (push to `main` only) |
 | `Tests` also triggers on push to `main`, or `Deploy` also runs on PRs | `Tests`: `pull_request` only. `Deploy`: `push` to `main` only |
