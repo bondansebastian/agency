@@ -1,7 +1,7 @@
 ---
 name: dev-ui-ux
 description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states), and whenever an action button (save, delete, edit, cancel, export, a workflow step) is added or changed, so it gets the icon of its intention from one registry, and whenever a sidebar, menu group, accordion or other collapsible region is built or changed, so it animates open and shut and a new sidebar starts collapsed, and whenever a left sidebar can shrink to icons, so it keeps every link reachable, slides between full and rail and opens over the page while the mouse rests on it, and whenever a table that holds another table (a detail row) is restyled, so the inner one keeps its look. Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
-version: 1.9.1
+version: 1.9.2
 ---
 
 # UI/UX Best Practices — Hover & Clickable Feedback
@@ -105,7 +105,7 @@ From the width where the sidebar sits beside the page, the user can shrink it to
 - **The choice is saved per user**, in `localStorage` under a key that includes the signed-in user's id, read and written in try/catch (blocked storage or bad JSON means "not set"). A reload keeps it.
 - **Another panel that pushes the page** (a chat or details sidebar on the right) takes its own grid column; the rail's column is independent of it.
 - **Show it in the mockup**: the full sidebar, the rail, and the rail peeking over a page, and say that collapse, expand and peek slide.
-- **Tests.** Browser specs: shrink, the rail's width, link names as tooltips, the kept choice after a reload; hover a link and see the full width and the names while the page's left edge stays put; move away and it shrinks; Tab in opens it and Escape shrinks it. Check the motion too: the computed `transition-duration` of the shell is non-zero after a toggle and `0s` with `reducedMotion: 'reduce'` emulated, the final widths are the full and the rail width, and a reload with the rail saved starts without a transition.
+- **Tests.** Browser specs: shrink, the rail's width, link names as tooltips, the kept choice after a reload; hover a link and see the full width and the names while the page's left edge stays put; move away and it shrinks; Tab in opens it and Escape shrinks it. Check the motion too: the computed `transition-duration` of the shell is non-zero after a toggle and `0s` with `reducedMotion: 'reduce'` emulated, the final widths are the full and the rail width, and a reload with the rail saved starts without a transition. Prove the slide by sampling **every animation frame inside the page** (`requestAnimationFrame`, collecting the sidebar's width and the page's left edge): a frame exists that is neither the full width nor the rail, the page's left edge equals the sidebar's edge in every frame of a toggle, and in a peek the page's edge never moves. A screenshot or a fixed sleep proves nothing, and an older spec that reads a width right after a toggle is flaky now: it waits with `expect.poll` for the final width.
 
 ## Hover and clickable feedback
 
