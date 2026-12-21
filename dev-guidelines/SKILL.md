@@ -1,7 +1,7 @@
 ---
 name: dev-guidelines
-description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds thirteen rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), when a call to an external service is rejected although everything looks right compare a working request with the failing one on the wire instead of guessing, test an integration against a fake server of the external API, give a default the user can change each time one API shape (optional field: left out = the stored default, given = exactly that), keep copied contact emails in step with the contact, explain behaviour to the user with concrete cases, before a merge switches a capability on, name what must be settled first, measure before you optimize (same method before and after, and time the gaps between queries, not only the slow queries), before proposing a config or env change as a fix, read the code that builds the wrong value and confirm the setting feeds it, build a \"remember me\" login that lasts until logout with a 400-day cookie renewed as it is used, and in a test compare database values as numbers or dates, not as the text the database prints."
-version: 1.11.0
+description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds fourteen rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), when a call to an external service is rejected although everything looks right compare a working request with the failing one on the wire instead of guessing, test an integration against a fake server of the external API, give a default the user can change each time one API shape (optional field: left out = the stored default, given = exactly that), keep copied contact emails in step with the contact, explain behaviour to the user with concrete cases, before a merge switches a capability on, name what must be settled first, measure before you optimize (same method before and after, and time the gaps between queries, not only the slow queries), before proposing a config or env change as a fix, read the code that builds the wrong value and confirm the setting feeds it, build a \"remember me\" login that lasts until logout with a 400-day cookie renewed as it is used, in a test compare database values as numbers or dates, not as the text the database prints, and run a formatter or fixing linter only on the files the change touched."
+version: 1.12.0
 ---
 
 # Dev Guidelines
@@ -145,6 +145,15 @@ A test that reads a database column as text (`CONVERT(varchar, ...)`, `CAST(... 
 - **Read the value as a number or a date** where the driver allows it, and compare it as one (`toBe(39621120)`, a parsed date).
 - **When you must compare text** (for example a generic "these columns are equal" check over many column types), compare two reads made the same way with each other, and do not hard-code the text of one value.
 - **If a literal is unavoidable,** take it from a real run against the same database engine, never from memory. Example: SQL Server's `CONVERT(varchar(80), <money>, 121)` gives `"39,621,120.00"` (thousands separators, 2 decimals), not `"39621120.0000"`; guessing cost a CI round.
+
+## Format only the files you changed
+
+Run a formatter or a linter that fixes code (`prettier --write`, `eslint --fix`, `black`, `gofmt -w`) on the files your change touched, not on the whole repository or app folder.
+
+- **Name the files.** `prettier --write $(git diff --name-only --diff-filter=d)` formats what you changed. A script such as `format` that runs `prettier --write .` rewrites every file it reaches.
+- **Check before you commit.** `git status --short` lists only files you meant to change. If others appear, restore them (`git checkout -- <file>`).
+- **A repository-wide format is its own change.** Do it only when the user asks, in a separate commit, never mixed into a feature or fix.
+- **Why:** the reformatted files bury the real change in the diff, conflict with other open pull requests and make the history blame the wrong change. Example: one run of the formatter over an app folder rewrote 7 files that the change never touched.
 
 ## Adding a guideline
 
