@@ -1,7 +1,7 @@
 ---
 name: dev-react
-description: "Use when writing, reviewing, refactoring, or splitting React components, hooks, or their props and types — a new component, a component that has grown too large, state that leaks between components, unclear props, or a question about how to structure React code. Opinionated component architecture: single-responsibility splits, colocation, state isolation, explicit props, re-exported types, naming conventions, and practical file-size targets. Also covers React Native remote images that stay blank on Android (an http:// URL), running a React Native app on web through an Expo web export (screens that never scroll, fonts, fixture data, native-only APIs web still has), moving a React Native or Expo app from JavaScript to strict TypeScript, and web apps opened on a plain-http LAN address (no `crypto.randomUUID` or other secure-context APIs; client-made IDs and idempotency keys)."
-version: 1.8.0
+description: "Use when writing, reviewing, refactoring, or splitting React components, hooks, or their props and types — a new component, a component that has grown too large, state that leaks between components, unclear props, or a question about how to structure React code. Opinionated component architecture: single-responsibility splits, colocation, state isolation, explicit props, re-exported types, naming conventions, and practical file-size targets. Also covers React Native remote images that stay blank on Android (an http:// URL), running a React Native app on web through an Expo web export (screens that never scroll, fonts, fixture data, native-only APIs web still has), moving a React Native or Expo app from JavaScript to strict TypeScript, and web apps opened on a plain-http LAN address (no `crypto.randomUUID` or other secure-context APIs; client-made IDs and idempotency keys), and TipTap rich-text editors (`editor.view` throws before the editor is mounted; set the editable element's attributes through `editorProps.attributes`)."
+version: 1.9.0
 ---
 
 # React Best Practices Skill
@@ -21,6 +21,7 @@ Load this skill when you are:
 - Deciding on component folder structure, state isolation, or prop contracts
 - Running a React Native app on web, or finding why it looks right on web and wrong on a device
 - Moving a React Native or Expo app from JavaScript to TypeScript
+- Building or fixing a TipTap (ProseMirror) editor component
 
 ---
 
@@ -237,3 +238,21 @@ while every test on `localhost` passes.
   `crypto.getRandomValues`, which works everywhere.
 - The same holds for the clipboard write API, service workers and `navigator.mediaDevices`: check for them and fall
   back, or say in the UI that the feature needs https.
+
+---
+
+### 17. TipTap editors: `editor.view` before the editor is mounted
+
+In TipTap 3 (`@tiptap/react`), `useEditor` returns the editor before `EditorContent` has mounted its view. Until then
+`editor.view` is a stand-in that **throws** on `dom` and most other members ("The editor view is not available"), so
+`editor.view?.dom` does not help. An effect that reads `editor.view.dom` can run first and crash the whole page.
+
+- **Attributes of the editable element** (`role`, `aria-label`, `aria-invalid`, `aria-describedby`, a class) go in
+  `editorProps.attributes`, computed from the props in render. TipTap applies them when the view mounts, and `useEditor`
+  (with no deps) calls `setOptions` again when the options change, so they follow the props. No effect and no
+  `setAttribute` on `editor.view.dom`.
+- **Other work that needs the view** (focus, measuring, a DOM listener) waits for it: run it from the editor's `mount`
+  event or check `editor.isInitialized` first.
+- **Test it:** a browser test that opens the page with the editor and checks the field is there; a unit test with no
+  mounted view does not catch it.
+
