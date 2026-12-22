@@ -1,7 +1,7 @@
 ---
 name: dev-ui-ux
-description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states), and whenever an action button (save, delete, edit, cancel, export, a workflow step) is added or changed, so it gets the icon of its intention from one registry, and whenever a sidebar, menu group, accordion or other collapsible region is built or changed, so it animates open and shut and a new sidebar starts collapsed, and whenever a left sidebar can shrink to icons, so it keeps every link reachable, slides between full and rail and opens over the page while the mouse rests on it, and whenever a table that holds another table (a detail row) is restyled, so the inner one keeps its look. Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
-version: 1.9.2
+description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states), and whenever an action button (save, delete, edit, cancel, export, a workflow step) is added or changed, so it gets the icon of its intention from one registry, and whenever a sidebar, menu group, accordion or other collapsible region is built or changed, so it animates open and shut and a new sidebar starts collapsed, and whenever a left sidebar can shrink to icons, so it keeps every link reachable, slides between full and rail and opens over the page while the mouse rests on it, and whenever a table that holds another table (a detail row) is restyled, so the inner one keeps its look, and whenever a form gets a price or money input (its currency is an input add-on) or a way to create a related record from a field (the button is an add-on of that field and opens a dialog). Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
+version: 1.10.0
 ---
 
 # UI/UX Best Practices — Hover & Clickable Feedback
@@ -54,6 +54,33 @@ Every button that does something (save, cancel, delete, edit, print, refresh, ex
 - **Pick the icon for the action, not the screen.** The icon says what the click does: a destructive confirm uses the icon of the destructive action (remove, cancel), not the generic "confirm" check. Keep the icon before the label (an arrow for "next" after it), small (about 14 px), `aria-hidden`, so the button's accessible name does not change and scripts that select by name keep working.
 - **What does not get one.** Icon-only buttons (a close X, a menu button), plain links, tabs, chips and status icons (alert, info) are not action buttons; they keep their own.
 - **Keep it true.** Add a unit test that every icon in the registry exists and that no two intentions share an icon (aliases excepted), and a browser check that walks the pages and fails on a text button without an icon. When the project writes its own rules file, say in one line that action buttons use the registry.
+
+## Form fields: currency add-on, "new record" add-on and its dialog
+
+These three are the default for every form the project builds or changes.
+
+### A price input shows its currency as an add-on
+
+- **Every money input carries the currency symbol ("Rp", "$") as a prefix joined to the input** (the Bootstrap `input-group` shape): same height, one shared border, only the outer corners rounded. That includes inputs in table rows and in dialogs, and an exchange rate, whose value is money too. Not in the label or the placeholder instead.
+- **The input holds the number only**, grouped for the locale (money mask); the symbol is never part of the value.
+- **Point the input at the add-on with `aria-describedby`**, so a screen reader says the currency and the input's name stays what scripts select by.
+- **Amounts that are only shown** (a computed total, a table cell) keep the formatted text ("Rp 125.000") and get no add-on. A total the user can type is an input and gets one.
+- **Widen a money column by the add-on's width**, or long amounts are cut off.
+
+### A "new record" button is an add-on of the field it fills
+
+- A button that creates the record a field picks ("New supplier" beside a supplier select) **is joined to the end of that field**: `display: flex; align-items: stretch`, the field takes the remaining width, the button does not shrink or wrap, and no fixed height on either. It never sits loose under a table or beside the field at another height.
+- **Where the label does not fit** (a select in a table row), the add-on is a "+" alone with `aria-label` and `title` naming it ("New location").
+- A field's error message goes under the whole group.
+- Add the button only where creating that record already exists, and keep its permission check: a user who may not create it does not see the button.
+
+### It opens a dialog, not an inline panel
+
+- The create fields open in a **modal dialog**, never as a panel that expands inside the page. The footer has Cancel and a button naming the result ("Create and select").
+- **The dialog is outside the outer form** (a portal, no nested `<form>`): Enter creates the record and never submits the page's form.
+- **On success** the dialog closes and the new record is picked in the field that opened it (in a table, that row), and focus returns to that field. **On Cancel or Escape** nothing changes. Either way, what the user typed in the page's form is kept.
+- A refused create (validation, duplicate) keeps the dialog open with the typed values and the message in it.
+- **Tests.** A browser spec: the add-on is as tall as its field; creating picks the new record in that field and keeps the other values; Escape changes nothing.
 
 ## A responsive breakpoint follows the width the content gets
 
