@@ -1,7 +1,7 @@
 ---
 name: dev-guidelines
-description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds fourteen rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), when a call to an external service is rejected although everything looks right compare a working request with the failing one on the wire instead of guessing, test an integration against a fake server of the external API, give a default the user can change each time one API shape (optional field: left out = the stored default, given = exactly that), keep copied contact emails in step with the contact, explain behaviour to the user with concrete cases, before a merge switches a capability on, name what must be settled first, measure before you optimize (same method before and after, and time the gaps between queries, not only the slow queries), before proposing a config or env change as a fix, read the code that builds the wrong value and confirm the setting feeds it, build a \"remember me\" login that lasts until logout with a 400-day cookie renewed as it is used, in a test compare database values as numbers or dates, not as the text the database prints, and run a formatter or fixing linter only on the files the change touched."
-version: 1.12.0
+description: "General coding guidelines for any coding task. Invoke before designing a feature, writing a plan or a ticket, showing a mockup, or asking the user a question about how something should work. Today it holds fifteen rules: ask only what the project cannot answer, stay inside the current flow (no capability the request did not ask for), keep MCP tools in sync with the code (`@mcp` tags), when a call to an external service is rejected although everything looks right compare a working request with the failing one on the wire instead of guessing, test an integration against a fake server of the external API, give a default the user can change each time one API shape (optional field: left out = the stored default, given = exactly that), keep copied contact emails in step with the contact, explain behaviour to the user with concrete cases, before a merge switches a capability on, name what must be settled first, measure before you optimize (same method before and after, and time the gaps between queries, not only the slow queries), before proposing a config or env change as a fix, read the code that builds the wrong value and confirm the setting feeds it, build a \"remember me\" login that lasts until logout with a 400-day cookie renewed as it is used, in a test compare database values as numbers or dates, not as the text the database prints, run a formatter or fixing linter only on the files the change touched, and log why an upload is refused (detected format, size, client type and extension, the decoder's reason; never the content)."
+version: 1.13.0
 ---
 
 # Dev Guidelines
@@ -154,6 +154,16 @@ Run a formatter or a linter that fixes code (`prettier --write`, `eslint --fix`,
 - **Check before you commit.** `git status --short` lists only files you meant to change. If others appear, restore them (`git checkout -- <file>`).
 - **A repository-wide format is its own change.** Do it only when the user asks, in a separate commit, never mixed into a feature or fix.
 - **Why:** the reformatted files bury the real change in the diff, conflict with other open pull requests and make the history blame the wrong change. Example: one run of the formatter over an app folder rewrote 7 files that the change never touched.
+
+## Log why an upload is refused
+
+When an upload route refuses a file (not an image, an unreadable document, an empty part), log one line with the reason, so a refusal in production can be explained without the file.
+
+- **What the bytes are:** the format the first bytes show (`jpeg`, `png`, `heif:heic`, `pdf`, `unknown:<first 4 bytes in hex>`), not the name or type the client claims.
+- **What the client sent:** the size, the content type and the file extension, each cut short and reduced to printable characters, since the client writes them.
+- **Why:** the decoder's or parser's own error message.
+- **Never** the file's content or its full name, which can hold personal data.
+- **Why it matters:** the user sees one message ("must be an image") for every cause. Without the log, a refused real photo can't be traced to its cause (a truncated file, an unusual variant, an empty part), and the fix has to guard against every cause at once. Example: an Android photo was refused as "not an image" and the logs showed nothing, so the real cause stayed unconfirmed.
 
 ## Adding a guideline
 
