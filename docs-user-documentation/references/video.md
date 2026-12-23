@@ -21,6 +21,8 @@ A captioned screen recording of one feature of a web app (Playwright + Chromium,
    - For an app that needs a login, save a logged-in browser state once (Playwright `storageState`) and pass its path in `DOCS_STORAGE_STATE`. Keep that file out of git.
    - With an extension counterpart installed, a video recorded without `--brand` or `DOCS_BRAND` is unbranded; that is a mistake, not a default.
 
+   **Dry run first.** Before the full-speed recording of a new or changed scenario, or of several videos, play every one of them once at about four times the speed and look at its frames (step 7). Start the same command with `NODE_OPTIONS="--import <this skill's folder, full path>/scripts/fast.mjs"` in front. It finds failing selectors, captions that do not match the screen and sample data that does not show the point, in a quarter of the time. Fix, repeat, and only then record at full speed: a dry run is never the video you publish.
+
    A 4-minute video takes about 4 minutes of real time; run it in the background and wait.
 
    **Each video has its own output folder**: `out/<output>/` beside the scenario (`<output>` is the scenario's `meta.output`), so recording another scenario never touches it. Running the same scenario again empties only its own folder first, including the upload copy and contact sheets in it, so keep what you want from an earlier take elsewhere. An explicit `--out <dir>` is used as given and emptied before every run (`troubleshooting.md`).
