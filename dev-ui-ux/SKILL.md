@@ -1,7 +1,7 @@
 ---
 name: dev-ui-ux
-description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states), and whenever an action button (save, delete, edit, cancel, export, a workflow step) is added or changed, so it gets the icon of its intention from one registry, and whenever a sidebar, menu group, accordion or other collapsible region is built or changed, so it animates open and shut and a new sidebar starts collapsed, and whenever a left sidebar can shrink to icons, so it keeps every link reachable, slides between full and rail and opens over the page while the mouse rests on it, and whenever a table that holds another table (a detail row) is restyled, so the inner one keeps its look. Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
-version: 1.9.2
+description: This skill should be used before and after building new UI (a new page, screen, component or visibly changed layout) — to show the user a mockup first and to run a cheap browser smoke check afterwards — and when the user asks about UI/UX best practices, frontend UI implementation, interactive affordances, micro-interactions, motion/animation guidance, accessibility for interactive elements, or improving interactive feedback (including hover and focus states), and whenever an action button (save, delete, edit, cancel, export, a workflow step) is added or changed, so it gets the icon of its intention from one registry, and whenever a sidebar, menu group, accordion or other collapsible region is built or changed, so it animates open and shut and a new sidebar starts collapsed, and whenever a left sidebar can shrink to icons, so it keeps every link reachable, slides between full and rail and opens over the page while the mouse rests on it, and whenever a settings area is built, gets another page or its menu has grown long, so its pages are grouped by scope with tabs, and whenever a table that holds another table (a detail row) is restyled, so the inner one keeps its look. Provide practical, implementation-focused guidance for visible feedback, performance, and accessibility.
+version: 1.10.0
 ---
 
 # UI/UX Best Practices — Hover & Clickable Feedback
@@ -106,6 +106,31 @@ From the width where the sidebar sits beside the page, the user can shrink it to
 - **Another panel that pushes the page** (a chat or details sidebar on the right) takes its own grid column; the rail's column is independent of it.
 - **Show it in the mockup**: the full sidebar, the rail, and the rail peeking over a page, and say that collapse, expand and peek slide.
 - **Tests.** Browser specs: shrink, the rail's width, link names as tooltips, the kept choice after a reload; hover a link and see the full width and the names while the page's left edge stays put; move away and it shrinks; Tab in opens it and Escape shrinks it. Check the motion too: the computed `transition-duration` of the shell is non-zero after a toggle and `0s` with `reducedMotion: 'reduce'` emulated, the final widths are the full and the rail width, and a reload with the rail saved starts without a transition. Prove the slide by sampling **every animation frame inside the page** (`requestAnimationFrame`, collecting the sidebar's width and the page's left edge): a frame exists that is neither the full width nor the rail, the page's left edge equals the sidebar's edge in every frame of a toggle, and in a peek the page's edge never moves. A screenshot or a fixed sleep proves nothing, and an older spec that reads a width right after a toggle is flaky now: it waits with `expect.poll` for the final width.
+
+## Settings: a few groups by scope, their pages as tabs
+
+A settings area with more than about six pages is not a flat list of links. The sidebar (or settings menu) shows a **few groups**, and the pages of a group are **tabs**. This is the default for every project; the user does not have to ask for it again. It applies when you build the area, and when one more page would make the flat list longer than that: propose the grouping then, with a mockup, instead of adding the link.
+
+- **Group by what a setting applies to**, so every new page has one obvious place:
+
+  | Group | Holds | Examples |
+  |---|---|---|
+  | General | The whole organization | company profile, email server, holidays |
+  | Users & access | People and what they may do | users, roles |
+  | Modules | One business module each, in the order of the main menu | invoice, point of sale, visit reminders |
+  | A subject that cuts across modules | Everything about that subject, once it has two pages | AI (model, memory, log), integrations |
+
+- **Offer grouping by business area as the second option** (Finance, Customers, System). It suits an organization where different people own each area. Recommend scope unless the project shows that split.
+- **No group for one page**: it goes in the nearest scope. When a group passes six tabs, split it by business area.
+- **The group's name is the page title, the tab names the page.** The page drops its own title; its button (add, invite) stays at the top right. The page's fields and behaviour do not change.
+- **Every page keeps the address it has today** (`/settings/email`). Never put the group in the path (`/settings/general/email`) and add no redirects for it: the group is a matter of the menu, so a page can move to another group later without breaking a link. A tab is a link to that address, so bookmarks, back, reload and open in a new tab work. The menu item opens the first tab the user may see, and stays lit on all of the group's tabs and on the detail pages below them.
+- **Permissions decide what shows.** Hide a tab the role may not open, hide a group without tabs, and show no tab row when one tab is left.
+- **Tabs that open pages do not look like pills that filter a list** (underlined, for example): a settings page can hold a filter of its own. Mark the open one with `aria-current="page"`.
+- **On a phone the tabs stay on one row** that slides sideways, 44 px high, with the open tab scrolled into view.
+- **One definition holds the groups and their tabs.** The menu, the tab row, the redirect of the settings root and the highlight all read it, so a new page is one line and one route. Draw the title and the tabs in one shared layout route: the row stays mounted and keeps the keyboard focus while the page below changes.
+- **Update every text that names a page's place** ("Settings › Email" becomes "Settings › General › Email"): messages, links, docs, an AI assistant's instructions and tool descriptions, scripted recordings and guides. Search for the old path.
+- **Show it in the mockup**: today's list and the options side by side, the recommended one clickable, the phone, and what a role with two tabs and a role with one tab see.
+- **Tests.** Unit: the groups and their order, the tabs a role sees, the first permitted tab, the highlight on every page. Browser: every old address opens the right group and tab, a refused page shows no tabs, back works, and no sideways page scroll at phone and tablet width.
 
 ## Hover and clickable feedback
 
